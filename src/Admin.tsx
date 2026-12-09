@@ -1,0 +1,203 @@
+import { FormEvent, useCallback, useEffect, useState } from 'react'
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { ArrowLeft, ImagePlus, LogOut, PackagePlus, Pencil, Plus, Save, ShieldCheck, Trash2, X } from 'lucide-react'
+import './admin.css'
+
+type Variant = { id?: string; size: string; sku: string | null; stock_quantity: number; is_active: boolean }
+type Product = {
+  id: string; slug: string; name: string; description: string | null; price_cents: number
+  currency: 'USD' | 'ZAR'; images: string[]; is_active: boolean; product_variants: Variant[]
+}
+type DraftVariant = { size: string; sku: string; stock: string }
+
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
+const supabase: SupabaseClient | null = supabaseUrl && supabaseAnonKey
+  ? createClient(supabaseUrl, supabaseAnonKey)
+  : null
+const apiBase = import.meta.env.VITE_API_BASE_URL || '/api'
+const blankVariant = (): DraftVariant => ({ size: '', sku: '', stock: '0' })
+
+function Admin() {
+  const [session, setSession] = useState<Awaited<ReturnType<NonNullable<typeof supabase>['auth']['getSession']>>['data']['session']>(null)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [products, setProducts] = useState<Product[]>([])
+  const [editing, setEditing] = useState<Product | null>(null)
+  const [name, setName] = useState('')
+  const [slug, setSlug] = useState('')
+  const [description, setDescription] = useState('')
+  const [price, setPrice] = useState('')
+  const [currency, setCurrency] = useState<'USD' | 'ZAR'>('USD')
+  const [images, setImages] = useState<string[]>([])
+  const [variants, setVariants] = useState<DraftVariant[]>([blankVariant()])
+  const [active, setActive] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!supabase) return
+    supabase.auth.getSession().then(({ data }) => setSession(data.session))
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => setSession(nextSession))
+    return () => listener.subscription.unsubscribe()
+  }, [])
+
+  const request = useCallback(async (path: string, init: RequestInit = {}) => {
+    if (!session?.access_token) throw new Error('Please sign in again.')
+    const response = await fetch(`${apiBase}${path}`, {
+      ...init,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}`, ...init.headers },
+    })
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({})) as { error?: string }
+      throw new Error(body.error || `Request failed (${response.status})`)
+    }
+    return response.status === 204 ? null : response.json()
+  }, [session])
+
+  const loadProducts = useCallback(async () => {
+    const result = await request('/admin/products') as { data: Product[] }
+    setProducts(result.data || [])
+  }, [request])
+
+  useEffect(() => {
+    if (session) loadProducts().catch((reason: Error) => setError(reason.message))
+  }, [session, loadProducts])
+
+  const resetForm = () => {
+    setEditing(null); setName(''); setSlug(''); setDescription(''); setPrice('')
+    setCurrency('USD'); setImages([]); setVariants([blankVariant()]); setActive(false)
+  }
+
+  const editProduct = (product: Product) => {
+    setEditing(product); setName(product.name); setSlug(product.slug)
+    setDescription(product.description || ''); setPrice((product.price_cents / 100).toFixed(2))
+    setCurrency(product.currency); setImages(product.images || []); setActive(product.is_active)
+    setVariants(product.product_variants?.map((variant) => ({
+      size: variant.size, sku: variant.sku || '', stock: String(variant.stock_quantity),
+    })) || [blankVariant()])
+    setMessage(''); setError('')
+    document.getElementById('admin-product-form')?.scrollIntoView({ behavior: 'smooth' })
+  }
+
+  const uploadImages = async (files: FileList | null) => {
+    if (!files?.length) return
+    setBusy(true); setError(''); setMessage('')
+    try {
+      for (const file of Array.from(files)) {
+        if (!['image/jpeg', 'image/png', 'image/webp', 'image/avif'].includes(file.type)) throw new Error('Use JPG, PNG, WebP or AVIF images.')
+        if (file.size > 5 * 1024 * 1024) throw new Error('Each image must be smaller than 5 MB.')
+        const base64 = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader()
+          reader.onload = () => resolve(String(reader.result).split(',')[1] || '')
+          reader.onerror = () => reject(new Error('Could not read the selected image.'))
+          reader.readAsDataURL(file)
+        })
+        const result = await request('/admin/product-images', {
+          method: 'POST', body: JSON.stringify({ filename: file.name, content_type: file.type, content_base64: base64 }),
+        }) as { data: { url: string } }
+        setImages((current) => [...current, result.data.url])
+      }
+      setMessage('Image upload complete.')
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Image upload failed.') }
+    finally { setBusy(false) }
+  }
+
+  const saveProduct = async (event: FormEvent) => {
+    event.preventDefault(); setBusy(true); setError(''); setMessage('')
+    try {
+      const payload = {
+        name: name.trim(), slug: slug.trim(), description: description.trim() || null,
+        price_cents: Math.round(Number(price) * 100), currency, images, is_active: active,
+        variants: variants.filter((variant) => variant.size.trim()).map((variant) => ({
+          size: variant.size.trim(), sku: variant.sku.trim() || null,
+          stock_quantity: Number(variant.stock), is_active: true,
+        })),
+      }
+      if (!payload.name || !payload.slug || !price || !Number.isFinite(payload.price_cents) || payload.price_cents < 0) {
+        throw new Error('Enter a product name, URL slug and valid price.')
+      }
+      if (payload.variants.some((variant) => !Number.isInteger(variant.stock_quantity) || variant.stock_quantity < 0)) {
+        throw new Error('Stock quantities must be whole numbers of zero or more.')
+      }
+      await request(editing ? `/admin/products/${editing.id}` : '/admin/products', {
+        method: editing ? 'PATCH' : 'POST', body: JSON.stringify(payload),
+      })
+      await loadProducts(); resetForm(); setMessage(editing ? 'Product updated.' : 'Product created.')
+    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not save product.') }
+    finally { setBusy(false) }
+  }
+
+  const archiveProduct = async (product: Product) => {
+    if (!window.confirm(`Archive “${product.name}”? It will no longer appear in the storefront.`)) return
+    setBusy(true); setError(''); setMessage('')
+    try { await request(`/admin/products/${product.id}`, { method: 'DELETE' }); await loadProducts(); setMessage('Product archived.') }
+    catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not archive product.') }
+    finally { setBusy(false) }
+  }
+
+  const signIn = async (event: FormEvent) => {
+    event.preventDefault(); setBusy(true); setError('')
+    if (!supabase) { setError('Admin sign-in is not configured. Add the public Supabase URL and anon key to the Vercel environment.'); setBusy(false); return }
+    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password })
+    if (signInError) setError(signInError.message)
+    setBusy(false)
+  }
+
+  const signOut = async () => { await supabase?.auth.signOut(); setProducts([]); resetForm() }
+
+  if (!supabase) return <main className="admin-shell"><section className="admin-login"><a className="admin-back" href="/"> <ArrowLeft size={15}/> Storefront</a><h1>ROAR <em>COUTURE</em></h1><p>Administrator sign-in needs the public Supabase URL and anon key configured for this deployment.</p><p className="admin-hint">Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in Vercel, then redeploy.</p></section></main>
+
+  if (!session) return <main className="admin-shell"><form className="admin-login" onSubmit={signIn}>
+    <a className="admin-back" href="/"><ArrowLeft size={15}/> Storefront</a>
+    <div className="admin-lock"><ShieldCheck size={23}/></div><p className="admin-eyebrow">ROAR COUTURE · PRIVATE ACCESS</p>
+    <h1>Admin <em>studio.</em></h1><p>Sign in to manage the collection, imagery and inventory.</p>
+    <label>Email address<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" required /></label>
+    <label>Password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required /></label>
+    {error && <p className="admin-error">{error}</p>}
+    <button className="admin-primary" disabled={busy}>{busy ? 'SIGNING IN…' : 'SIGN IN'} <ArrowLeft className="admin-arrow-flip" size={15}/></button>
+  </form></main>
+
+  return <main className="admin-shell">
+    <header className="admin-topbar"><a className="admin-wordmark" href="/">ROAR <em>COUTURE</em></a><div><span>CATALOGUE MANAGEMENT</span><button onClick={signOut}><LogOut size={15}/> SIGN OUT</button></div></header>
+    <div className="admin-content">
+      <div className="admin-heading"><div><p className="admin-eyebrow">THE BACK OFFICE</p><h1>Product <em>studio.</em></h1><p>Manage your collection, imagery, pricing and stock.</p></div><span className="admin-count">{products.length} PRODUCTS</span></div>
+      {(error || message) && <p className={error ? 'admin-error admin-notice' : 'admin-success'}>{error || message}</p>}
+      <section className="admin-panel" id="admin-product-form">
+        <div className="admin-panel-heading"><div><p className="admin-eyebrow">{editing ? 'EDIT COLLECTION ITEM' : 'NEW COLLECTION ITEM'}</p><h2>{editing ? 'Refine the piece.' : 'Add a new piece.'}</h2></div>{editing && <button className="admin-quiet" onClick={resetForm}><X size={15}/> CANCEL EDIT</button>}</div>
+        <form onSubmit={saveProduct}>
+          <div className="admin-fields">
+            <label>Product name<input value={name} onChange={(event) => { setName(event.target.value); if (!editing) setSlug(event.target.value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')) }} placeholder="e.g. Signature tailored set" required /></label>
+            <label>URL slug<input value={slug} onChange={(event) => setSlug(event.target.value)} placeholder="signature-tailored-set" required /></label>
+            <label>Price<input type="number" min="0" step="0.01" value={price} onChange={(event) => setPrice(event.target.value)} placeholder="0.00" required /></label>
+            <label>Currency<select value={currency} onChange={(event) => setCurrency(event.target.value as 'USD' | 'ZAR')}><option value="USD">USD · US Dollar</option><option value="ZAR">ZAR · South African Rand</option></select></label>
+          </div>
+          <label className="admin-wide-label">Description<textarea rows={3} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Describe the fabric, fit and details…" /></label>
+          <div className="admin-subheading"><h3>Product imagery</h3><label className="admin-upload"><ImagePlus size={16}/> ADD IMAGES<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple onChange={(event) => uploadImages(event.target.files)} /></label></div>
+          {images.length > 0 ? <div className="admin-image-list">{images.map((url, index) => <div key={url}><img src={url} alt={`Product image ${index + 1}`}/><button type="button" onClick={() => setImages((current) => current.filter((item) => item !== url))} aria-label="Remove image"><X size={14}/></button></div>)}</div> : <p className="admin-muted">No product images uploaded yet.</p>}
+          <div className="admin-subheading"><h3>Sizes & inventory</h3><button type="button" className="admin-quiet" onClick={() => setVariants((current) => [...current, blankVariant()])}><Plus size={15}/> ADD SIZE</button></div>
+          <div className="admin-variant-head"><span>SIZE</span><span>SKU (OPTIONAL)</span><span>STOCK QTY</span><span /></div>
+          {variants.map((variant, index) => <div className="admin-variant-row" key={index}>
+            <input aria-label="Size" value={variant.size} onChange={(event) => setVariants((current) => current.map((item, i) => i === index ? {...item, size: event.target.value} : item))} placeholder="S, M, L, 8, 10…" />
+            <input aria-label="SKU" value={variant.sku} onChange={(event) => setVariants((current) => current.map((item, i) => i === index ? {...item, sku: event.target.value} : item))} placeholder="Optional SKU" />
+            <input aria-label="Stock quantity" type="number" min="0" step="1" value={variant.stock} onChange={(event) => setVariants((current) => current.map((item, i) => i === index ? {...item, stock: event.target.value} : item))} />
+            <button type="button" className="admin-remove" onClick={() => setVariants((current) => current.filter((_, i) => i !== index))} aria-label="Remove size"><Trash2 size={15}/></button>
+          </div>)}
+          <label className="admin-active"><input type="checkbox" checked={active} onChange={(event) => setActive(event.target.checked)}/> Publish this product on the storefront</label>
+          <div className="admin-form-actions"><button type="submit" className="admin-primary" disabled={busy}><Save size={16}/>{busy ? 'SAVING…' : editing ? 'SAVE CHANGES' : 'CREATE PRODUCT'}</button><button type="button" className="admin-quiet" onClick={resetForm}>CLEAR FORM</button></div>
+        </form>
+      </section>
+      <section className="admin-products"><div className="admin-panel-heading"><div><p className="admin-eyebrow">YOUR COLLECTION</p><h2>All products</h2></div><span className="admin-muted">{products.filter((product) => product.is_active).length} published</span></div>
+        {products.length === 0 ? <div className="admin-empty"><PackagePlus size={28}/><h3>Your catalogue starts here.</h3><p>Add your first product using the form above.</p></div> : <div className="admin-product-list">{products.map((product) => <article className="admin-product-row" key={product.id}>
+          {product.images[0] ? <img src={product.images[0]} alt="" /> : <div className="admin-product-placeholder"><ImagePlus size={20}/></div>}
+          <div className="admin-product-detail"><h3>{product.name}</h3><p>{product.slug} · {product.currency} {(product.price_cents / 100).toFixed(2)}</p><span>{product.product_variants?.length || 0} sizes · {product.product_variants?.reduce((sum, variant) => sum + variant.stock_quantity, 0) || 0} in stock</span></div>
+          <span className={product.is_active ? 'admin-status is-live' : 'admin-status'}>{product.is_active ? 'PUBLISHED' : 'DRAFT / ARCHIVED'}</span>
+          <div className="admin-product-actions"><button onClick={() => editProduct(product)} aria-label={`Edit ${product.name}`}><Pencil size={16}/></button>{product.is_active && <button onClick={() => archiveProduct(product)} aria-label={`Archive ${product.name}`}><Trash2 size={16}/></button>}</div>
+        </article>)}</div>}
+      </section>
+    </div>
+  </main>
+}
+
+export default Admin
