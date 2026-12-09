@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react'
+import { type FormEvent, useCallback, useEffect, useState } from 'react'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { ArrowLeft, ImagePlus, LogOut, PackagePlus, Pencil, Plus, Save, ShieldCheck, Trash2, X } from 'lucide-react'
 import './admin.css'
