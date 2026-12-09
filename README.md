@@ -1,33 +1,55 @@
 # ROAR COUTURE
 
-Luxury fashion storefront for the ROAR COUTURE brand.
+Luxury fashion storefront and ecommerce API for the ROAR COUTURE brand.
 
-## Development
+## Stack
+
+- Storefront: React, TypeScript and Vite
+- API: Express 5 on Vercel Functions
+- Database: Supabase PostgreSQL
+- Payments: Linkwa (backend integration planned; sandbox credentials only on the server)
+- Hosting: Vercel (storefront and API)
+
+## Local development
 
 ```bash
 npm install
+cp .env.example .env.local
 npm run dev
 ```
 
-## Production build
+The Vite storefront runs at http://localhost:5173. The Express API is deployed as a Vercel Function; use `vercel dev` locally to run both together after installing the Vercel CLI.
 
-```bash
-npm run build
-npm run preview
-```
+## Environment variables
 
-GitHub Pages is deployed from the `dist` output by the workflow in `.github/workflows/deploy.yml`. Set the repository's Pages source to **GitHub Actions**.
+Configure these in Vercel Project Settings → Environment Variables. Never expose the Supabase service role key or Linkwa API keys through a `VITE_*` variable.
+
+- `SUPABASE_URL`: Supabase project URL
+- `SUPABASE_SERVICE_ROLE_KEY`: server-only Supabase service role key
+- `FRONTEND_URL`: production storefront origin, e.g. https://your-domain.vercel.app
+- `VITE_API_BASE_URL`: optional browser API base URL; defaults to /api
+
+## Supabase database
+
+Run the SQL migration in `supabase/migrations/202612090001_initial_commerce_schema.sql` in the Supabase SQL Editor. It creates products and product variants with row-level security enabled. Public users can read active catalogue entries; writes are reserved for trusted server-side code.
+
+Prices are stored as integer minor units (for example, 2599 = USD 25.99). The API returns the stored currency and product variants. No real products, prices, sizes or inventory have been invented or seeded.
+
+## API endpoints
+
+- `GET /api/health` — API configuration health check
+- `GET /api/products` — active product catalogue
+
+## Production deployment
+
+1. Import `tnyandoro/roar-couture` into Vercel and select the `main` branch.
+2. Use the Vite framework preset and default build command `npm run build`, output directory `dist`.
+3. Add the server-side environment variables above.
+4. Create a Supabase project and run the SQL migration.
+5. Deploy and verify `/api/health` and `/api/products`.
 
 ## Current scope
 
-- Responsive editorial-style landing page
-- Animated hero and reduced-motion accessibility support
-- Brand story and collection launch sections
-- Instagram contact links
-- React + TypeScript + Vite
-
-## Before ecommerce launch
-
-The current collection area is intentionally a launch placeholder. Replace it with verified product photography, names, prices, sizes and stock supplied by the brand. Checkout, inventory, customer accounts and order management will be added after the commerce platform and payment provider are agreed.
+The storefront includes the editorial landing page, collection imagery and a client-side shopping bag. The bag is not yet connected to persisted products, customer accounts, orders, inventory reservation or checkout. Those are subsequent steps; Linkwa checkout must be verified by signed server-side webhooks before an order is marked paid.
 
 Instagram: https://www.instagram.com/roar.couture.official/
