@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ArrowDown, ArrowRight, Instagram, Menu, X } from 'lucide-react'
+import roarLogo from './assets/roar-logo.jpg'
 
 const instagramUrl = 'https://www.instagram.com/roar.couture.official/'
 
@@ -15,7 +16,7 @@ function App() {
       <header className="site-header">
         <div className="header-main">
           <button className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close menu' : 'Open menu'}>{menuOpen ? <X /> : <Menu />}</button>
-          <a className="wordmark" href="#home" aria-label="ROAR COUTURE home">ROAR<span> COUTURE</span><i>.</i></a>
+          <a className="brand-logo" href="#home" aria-label="ROAR COUTURE home"><img src={roarLogo} alt="" /></a>
           <a className="header-social" href={instagramUrl} target="_blank" rel="noreferrer" aria-label="Visit Instagram"><Instagram size={18} /></a>
         </div>
         <nav className={menuOpen ? 'nav nav-open' : 'nav'} aria-label="Main navigation">

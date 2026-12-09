@@ -1,6 +1,0 @@
-[2026-12-09T09:40:21.572Z] [INIT] Deep Copilot debug log started. file=d:\projects\roar-couture\.deep-copilot\logs\session-2026-12-09T09-40-21-571Z.log
-[2026-12-09T09:40:21.572Z] [ACTIVATE] {"version":"0.43.1"}
-[2026-12-09T09:40:21.576Z] [PROVIDERS_LOADED] {"count":4,"ids":["anthropic","custom","deepseek","openai"]}
-[2026-12-09T09:40:21.577Z] [TERMINAL_MONITOR_STARTED] {}
-[2026-12-09T09:40:21.577Z] [STATUSBAR_REGISTERED] {"id":"deepseekAgent.statusBar"}
-[2026-12-09T09:40:21.589Z] [INLINE_COMPLETION_REGISTERED]
