@@ -37,8 +37,29 @@ Prices are stored as integer minor units (for example, 2599 = USD 25.99). The AP
 
 ## API endpoints
 
+Public:
 - `GET /api/health` — API configuration health check
 - `GET /api/products` — active product catalogue
+
+Administrator endpoints require a Supabase Auth access token in the `Authorization: Bearer <token>` header. Access is granted only to user IDs listed in `public.admin_users`:
+- `GET /api/admin/products` — list all products, including inactive products
+- `POST /api/admin/products` — create a product and its size/stock variants
+- `PATCH /api/admin/products/:id` — update product details and/or replace its active variant set
+- `DELETE /api/admin/products/:id` — archive a product and deactivate its variants
+- `POST /api/admin/product-images` — upload a product image (JPEG, PNG, WebP or AVIF; maximum 5 MB)
+
+### Enable the first catalogue administrator
+
+1. In Supabase, open Authentication → Users and create/invite the administrator account.
+2. Copy that user's UUID.
+3. Run the following in the SQL Editor, replacing the UUID:
+
+```sql
+insert into public.admin_users (user_id)
+values ('00000000-0000-0000-0000-000000000000');
+```
+
+Only trusted administrators should be added to this table. The table has RLS enabled and no public policies; the API checks membership server-side after validating the Supabase Auth token. The image bucket is public-read for storefront display, while uploads are performed through the authenticated server API.
 
 ## Production deployment
 
