@@ -60,3 +60,36 @@ References:
 ## Implementation boundary
 
 The current repository contains a React + TypeScript + Vite frontend only. A secure Linkwa integration requires a server-side component for order creation, credential storage, webhook verification and authoritative payment state. Do not implement API calls from the browser or invent undocumented Linkwa endpoints. Build the checkout UI against a backend contract, then connect the provider once the official developer documentation and sandbox credentials are available.
+
+
+## ROAR COUTURE sandbox app (created)
+
+Dashboard configuration supplied by the merchant:
+
+- App: ROAR COUTURE
+- Status: Active
+- Environment: Sandbox / Test
+- API base URL: `https://sandbox.linkwa.co.zw/api/v1/third-party`
+- Sandbox test phone: `263711111111` (SmileCash simulation)
+- Auto-payouts: Disabled
+- Webhooks: Not yet configured
+- Payment attempts: 0
+
+The sandbox secret key and Owner External User ID are intentionally not stored in this repository or this document. Store the secret key only in the backend's secret environment configuration.
+
+### Webhook setup sequence
+
+Do not register a placeholder or frontend URL as the webhook. First deploy a backend endpoint that can receive and verify Linkwa events using the exact signature rules in the official documentation. Then register that HTTPS endpoint in the ROAR COUTURE app's Webhook Management screen and test delivery in Sandbox.
+
+The dashboard states that statement/balance polling is restricted, so webhook delivery should be the primary real-time synchronization mechanism. Auto-payouts remain disabled for the initial storefront checkout integration; incoming customer payments do not require us to build outbound payouts.
+
+### Remaining integration inputs
+
+Obtain the official API documentation or Postman collection from the Developer Hub, especially:
+- Payment/checkout creation endpoint and request schema.
+- Authentication header format.
+- Payment status lookup endpoint and response schema.
+- Webhook event names, signature header and verification algorithm.
+- Sandbox checkout outcome/test values.
+
+No undocumented endpoint, header, payload, or signature algorithm should be assumed.
