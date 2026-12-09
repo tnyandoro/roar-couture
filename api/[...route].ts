@@ -8,7 +8,7 @@ const allowedOrigin = process.env.FRONTEND_URL
 app.use(cors({
   origin(origin, callback) {
     const isLocalDevelopment = process.env.NODE_ENV !== 'production' && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin || '')
-    const isVercelPreview = /^https:\/\/[a-z0-9-]+--[a-z0-9-]+\.vercel\.app$/.test(origin || '')
+    const isVercelPreview = /^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(origin || '')
     if (!origin || origin === allowedOrigin || isLocalDevelopment || isVercelPreview) {
       callback(null, true)
       return
