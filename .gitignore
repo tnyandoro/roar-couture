@@ -1,3 +1,9 @@
 node_modules/
 dist/
 .deep-copilot/logs/
+
+# Local secrets and deployment metadata
+.env
+.env.*
+!.env.example
+.vercel
