@@ -180,5 +180,5 @@ export default App
 
 
 function App() {
-  return window.location.pathname.replace(/\\/+$/, '') === '/admin' ? <Admin /> : <Storefront />
+  return (window.location.pathname === '/admin' || window.location.pathname === '/admin/') ? <Admin /> : <Storefront />
 }
