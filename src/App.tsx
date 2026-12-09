@@ -13,14 +13,16 @@ function App() {
       <div className="announcement">A new expression of style is coming. <a href={instagramUrl} target="_blank" rel="noreferrer">Follow our journey <ArrowRight size={12} /></a></div>
 
       <header className="site-header">
-        <a className="wordmark" href="#home" aria-label="ROAR COUTURE home">ROAR<span> COUTURE</span><i>.</i></a>
+        <div className="header-main">
+          <button className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close menu' : 'Open menu'}>{menuOpen ? <X /> : <Menu />}</button>
+          <a className="wordmark" href="#home" aria-label="ROAR COUTURE home">ROAR<span> COUTURE</span><i>.</i></a>
+          <a className="header-social" href={instagramUrl} target="_blank" rel="noreferrer" aria-label="Visit Instagram"><Instagram size={18} /></a>
+        </div>
         <nav className={menuOpen ? 'nav nav-open' : 'nav'} aria-label="Main navigation">
           <a href="#story" onClick={closeMenu}>The story</a>
           <a href="#collection" onClick={closeMenu}>Collection</a>
           <a href="#contact" onClick={closeMenu}>Contact</a>
         </nav>
-        <a className="header-social" href={instagramUrl} target="_blank" rel="noreferrer" aria-label="Visit Instagram"><Instagram size={18} /></a>
-        <button className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close menu' : 'Open menu'}>{menuOpen ? <X /> : <Menu />}</button>
       </header>
 
       <section className="hero" id="home">
