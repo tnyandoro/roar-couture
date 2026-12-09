@@ -1,5 +1,5 @@
 import cors from 'cors'
-import express from 'express'
+import express, { type NextFunction, type Request, type Response } from 'express'
 import { createClient } from '@supabase/supabase-js'
 
 const app = express()
@@ -16,13 +16,50 @@ app.use(cors({
     callback(new Error('Origin not allowed by CORS'))
   },
 }))
-app.use(express.json({ limit: '1mb' }))
+app.use(express.json({ limit: '7mb' }))
 
 const supabaseUrl = process.env.SUPABASE_URL
 const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 const supabase = supabaseUrl && supabaseServiceRoleKey
   ? createClient(supabaseUrl, supabaseServiceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } })
   : null
+
+type AdminRequest = Request & { adminUserId?: string }
+
+async function requireAdmin(req: AdminRequest, res: Response, next: NextFunction) {
+  if (!supabase) {
+    res.status(503).json({ error: 'Database is not configured.' })
+    return
+  }
+
+  const token = req.header('authorization')?.match(/^Bearer\s+(.+)$/i)?.[1]
+  if (!token) {
+    res.status(401).json({ error: 'Sign in with an administrator account to continue.' })
+    return
+  }
+
+  const { data: authData, error: authError } = await supabase.auth.getUser(token)
+  if (authError || !authData.user) {
+    res.status(401).json({ error: 'Your session is invalid or has expired.' })
+    return
+  }
+
+  const { data: admin, error: adminError } = await supabase
+    .from('admin_users')
+    .select('user_id')
+    .eq('user_id', authData.user.id)
+    .maybeSingle()
+
+  if (adminError || !admin) {
+    res.status(403).json({ error: 'This account is not authorised to manage the catalogue.' })
+    return
+  }
+
+  req.adminUserId = authData.user.id
+  next()
+}
+
+const productFields = 'id, slug, name, description, price_cents, currency, images, is_active, created_at, updated_at, product_variants(id, size, sku, stock_quantity, is_active)'
 
 app.get(['/health', '/api/health'], (_req, res) => {
   res.json({ status: 'ok', service: 'roar-couture-api', databaseConfigured: Boolean(supabase) })
@@ -36,7 +73,7 @@ app.get(['/products', '/api/products'], async (_req, res) => {
 
   const { data, error } = await supabase
     .from('products')
-    .select('id, slug, name, description, price_cents, currency, images, is_active, created_at, product_variants(id, size, sku, stock_quantity, is_active)')
+    .select(productFields)
     .eq('is_active', true)
     .eq('product_variants.is_active', true)
     .order('created_at', { ascending: false })
@@ -49,6 +86,180 @@ app.get(['/products', '/api/products'], async (_req, res) => {
 
   res.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300')
   res.json({ data })
+})
+
+app.get(['/admin/products', '/api/admin/products'], requireAdmin, async (_req, res) => {
+  const { data, error } = await supabase!
+    .from('products')
+    .select(productFields)
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    res.status(500).json({ error: 'Unable to load the product catalogue.' })
+    return
+  }
+  res.set('Cache-Control', 'no-store')
+  res.json({ data })
+})
+
+app.post(['/admin/products', '/api/admin/products'], requireAdmin, async (req, res) => {
+  const { slug, name, description = null, price_cents, currency = 'USD', images = [], is_active = false, variants = [] } = req.body ?? {}
+  if (typeof slug !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
+    || typeof name !== 'string' || !name.trim()
+    || !Number.isSafeInteger(price_cents) || price_cents < 0
+    || !['USD', 'ZAR'].includes(currency)
+    || !Array.isArray(images) || !images.every((image: unknown) => typeof image === 'string')
+    || !Array.isArray(variants)
+    || variants.some((variant: { size?: unknown; stock_quantity?: unknown }) =>
+      typeof variant.size !== 'string' || !variant.size.trim()
+      || !Number.isSafeInteger(variant.stock_quantity) || Number(variant.stock_quantity) < 0)) {
+    res.status(400).json({ error: 'Provide a valid slug, name, price, currency, images and variants.' })
+    return
+  }
+
+  const { data: product, error } = await supabase!
+    .from('products')
+    .insert({ slug, name: name.trim(), description, price_cents, currency, images, is_active })
+    .select('id')
+    .single()
+
+  if (error || !product) {
+    res.status(400).json({ error: error?.code === '23505' ? 'A product with that slug already exists.' : 'Unable to create the product.' })
+    return
+  }
+
+  const rows = variants.map((variant: { size: string; sku?: string | null; stock_quantity: number; is_active?: boolean }) => ({
+    product_id: product.id,
+    size: variant.size.trim(),
+    sku: variant.sku || null,
+    stock_quantity: variant.stock_quantity,
+    is_active: variant.is_active ?? true,
+  }))
+
+  if (rows.length) {
+    const { error: variantError } = await supabase!.from('product_variants').insert(rows)
+    if (variantError) {
+      await supabase!.from('products').delete().eq('id', product.id)
+      res.status(400).json({ error: 'Product variants were invalid; no product was saved.' })
+      return
+    }
+  }
+
+  const { data: saved } = await supabase!.from('products').select(productFields).eq('id', product.id).single()
+  res.status(201).json({ data: saved })
+})
+
+app.patch(['/admin/products/:id', '/api/admin/products/:id'], requireAdmin, async (req, res) => {
+  const { id } = req.params
+  const allowed = ['slug', 'name', 'description', 'price_cents', 'currency', 'images', 'is_active']
+  const changes: Record<string, unknown> = {}
+  for (const field of allowed) {
+    if (Object.prototype.hasOwnProperty.call(req.body ?? {}, field)) changes[field] = req.body[field]
+  }
+  if ('price_cents' in changes && (!Number.isSafeInteger(changes.price_cents) || Number(changes.price_cents) < 0)) {
+    res.status(400).json({ error: 'price_cents must be a non-negative integer.' })
+    return
+  }
+  if ('currency' in changes && !['USD', 'ZAR'].includes(String(changes.currency))) {
+    res.status(400).json({ error: 'Currency must be USD or ZAR.' })
+    return
+  }
+  if ('slug' in changes && (typeof changes.slug !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(changes.slug))) {
+    res.status(400).json({ error: 'Slug must contain lowercase letters, numbers and hyphens.' })
+    return
+  }
+  if ('name' in changes && (typeof changes.name !== 'string' || !changes.name.trim())) {
+    res.status(400).json({ error: 'Product name cannot be empty.' })
+    return
+  }
+
+  if (Object.keys(changes).length) {
+    const { error } = await supabase!.from('products').update(changes).eq('id', id)
+    if (error) {
+      res.status(400).json({ error: 'Unable to update the product.' })
+      return
+    }
+  }
+
+  if (Array.isArray(req.body?.variants)) {
+    const variants = req.body.variants as Array<{ size: string; sku?: string | null; stock_quantity: number; is_active?: boolean }>
+    if (variants.some((variant) => typeof variant.size !== 'string' || !variant.size.trim()
+      || !Number.isSafeInteger(variant.stock_quantity) || variant.stock_quantity < 0)) {
+      res.status(400).json({ error: 'Each variant needs a size and non-negative integer stock quantity.' })
+      return
+    }
+
+    const { error: deactivateError } = await supabase!.from('product_variants').update({ is_active: false }).eq('product_id', id)
+    if (deactivateError) {
+      res.status(400).json({ error: 'Unable to prepare the variant update.' })
+      return
+    }
+    if (variants.length) {
+      const rows = variants.map((variant) => ({
+        product_id: id,
+        size: variant.size.trim(),
+        sku: variant.sku || null,
+        stock_quantity: variant.stock_quantity,
+        is_active: variant.is_active ?? true,
+      }))
+      const { error } = await supabase!.from('product_variants').upsert(rows, { onConflict: 'product_id,size' })
+      if (error) {
+        res.status(400).json({ error: 'Unable to update product sizes and stock.' })
+        return
+      }
+    }
+  }
+
+  const { data, error } = await supabase!.from('products').select(productFields).eq('id', id).single()
+  if (error) {
+    res.status(404).json({ error: 'Product not found.' })
+    return
+  }
+  res.json({ data })
+})
+
+app.delete(['/admin/products/:id', '/api/admin/products/:id'], requireAdmin, async (req, res) => {
+  const { error } = await supabase!.from('products').update({ is_active: false }).eq('id', req.params.id)
+  if (error) {
+    res.status(400).json({ error: 'Unable to archive the product.' })
+    return
+  }
+  await supabase!.from('product_variants').update({ is_active: false }).eq('product_id', req.params.id)
+  res.status(204).end()
+})
+
+app.post(['/admin/product-images', '/api/admin/product-images'], requireAdmin, async (req, res) => {
+  const { filename, content_type, content_base64 } = req.body ?? {}
+  const allowedTypes: Record<string, string> = {
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+    'image/avif': 'avif',
+  }
+  if (typeof content_type !== 'string' || !allowedTypes[content_type]
+    || typeof content_base64 !== 'string' || typeof filename !== 'string') {
+    res.status(400).json({ error: 'Provide a supported image and filename.' })
+    return
+  }
+
+  const image = Buffer.from(content_base64, 'base64')
+  if (!image.length || image.length > 5 * 1024 * 1024) {
+    res.status(400).json({ error: 'Images must be smaller than 5 MB.' })
+    return
+  }
+
+  const safeName = filename.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'product-image'
+  const path = `${Date.now()}-${safeName}.${allowedTypes[content_type]}`
+  const { error } = await supabase!.storage.from('product-images').upload(path, image, {
+    contentType: content_type,
+    upsert: false,
+  })
+  if (error) {
+    res.status(500).json({ error: 'Unable to upload the product image.' })
+    return
+  }
+  const { data } = supabase!.storage.from('product-images').getPublicUrl(path)
+  res.status(201).json({ data: { path, url: data.publicUrl } })
 })
 
 app.use((_req, res) => res.status(404).json({ error: 'Not found' }))
