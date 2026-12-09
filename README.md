@@ -1,5 +1,31 @@
 # ROAR COUTURE
 
-Luxury fashion ecommerce storefront for ROAR COUTURE.
+Luxury fashion storefront for the ROAR COUTURE brand.
 
-This repository will contain the international online store, product catalogue, shopping cart, checkout experience, and store administration tools.
+## Development
+
+```bash
+npm install
+npm run dev
+```
+
+## Production build
+
+```bash
+npm run build
+npm run preview
+```
+
+## Current scope
+
+- Responsive editorial-style landing page
+- Animated hero and reduced-motion accessibility support
+- Brand story and collection launch sections
+- Instagram contact links
+- React + TypeScript + Vite
+
+## Before ecommerce launch
+
+The current collection area is intentionally a launch placeholder. Replace it with verified product photography, names, prices, sizes and stock supplied by the brand. Checkout, inventory, customer accounts and order management will be added after the commerce platform and payment provider are agreed.
+
+Instagram: https://www.instagram.com/roar.couture.official/
