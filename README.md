@@ -74,3 +74,15 @@ Only trusted administrators should be added to this table. The table has RLS ena
 The storefront includes the editorial landing page, collection imagery and a client-side shopping bag. The bag is not yet connected to persisted products, customer accounts, orders, inventory reservation or checkout. Those are subsequent steps; Linkwa checkout must be verified by signed server-side webhooks before an order is marked paid.
 
 Instagram: https://www.instagram.com/roar.couture.official/
+
+
+## Product administration
+
+The private catalogue dashboard is available at `/admin`. It uses Supabase Auth for administrator sign-in and the server-side API to manage products, images, sizes and inventory.
+
+In Vercel, configure these **public browser** environment variables for the frontend:
+
+- `VITE_SUPABASE_URL`: the ROAR COUTURE Supabase project URL.
+- `VITE_SUPABASE_ANON_KEY`: the project's anon/publishable key (never the service-role key).
+
+The existing server-only `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` variables remain required for API operations. Apply `supabase/migrations/202612090002_product_admin.sql`, create an Auth user, and add that user's UUID to `public.admin_users` before signing in. Then visit `/admin` on the deployed site.
