@@ -1,3 +1,4 @@
+import Admin from './Admin'
 import { useState } from 'react'
 import { ArrowDown, ArrowRight, Instagram, Menu, X, ShoppingBag, Plus, Minus, Trash2 } from 'lucide-react'
 import roarLogo from './assets/roar-logo.jpg'
@@ -25,7 +26,7 @@ const collectionLooks = [
 
 type CartItem = { id: number; quantity: number }
 
-function App() {
+function Storefront() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)
   const [cartItems, setCartItems] = useState<CartItem[]>([])
@@ -176,3 +177,8 @@ function App() {
 }
 
 export default App
+
+
+function App() {
+  return window.location.pathname.replace(/\\/+$/, '') === '/admin' ? <Admin /> : <Storefront />
+}
