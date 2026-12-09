@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowDown, ArrowRight, Instagram, Menu, X } from 'lucide-react'
+import { ArrowDown, ArrowRight, Instagram, Menu, X, ShoppingBag, Plus, Minus, Trash2 } from 'lucide-react'
 import roarLogo from './assets/roar-logo.jpg'
 import redBlueSet from './assets/Rednblue_set.jpeg'
 import whiteBrownSet from './assets/Whitenbrown_set.jpeg'
@@ -19,25 +19,36 @@ import whiteBlueDress from './assets/whitenbluedress.jpeg'
 const instagramUrl = 'https://www.instagram.com/roar.couture.official/'
 
 const collectionLooks = [
-  redBlueSet,
-  whiteBrownSet,
-  whiteSet,
-  africanDesign,
-  blackSet,
-  blackBrownSet,
-  blackDress,
-  blueSet,
-  brownBlackSet,
-  brownWhiteSet,
-  brownSet,
-  goldSet,
-  greenSet,
-  whiteBlueDress,
+  redBlueSet, whiteBrownSet, whiteSet, africanDesign, blackSet, blackBrownSet,
+  blackDress, blueSet, brownBlackSet, brownWhiteSet, brownSet, goldSet, greenSet, whiteBlueDress,
 ]
+
+type CartItem = { id: number; quantity: number }
 
 function App() {
   const [menuOpen, setMenuOpen] = useState(false)
+  const [cartOpen, setCartOpen] = useState(false)
+  const [cartItems, setCartItems] = useState<CartItem[]>([])
   const closeMenu = () => setMenuOpen(false)
+  const cartCount = cartItems.reduce((total, item) => total + item.quantity, 0)
+
+  const addToBag = (id: number) => {
+    setCartItems((items) => {
+      const existing = items.find((item) => item.id === id)
+      return existing
+        ? items.map((item) => item.id === id ? { ...item, quantity: item.quantity + 1 } : item)
+        : [...items, { id, quantity: 1 }]
+    })
+    setCartOpen(true)
+  }
+
+  const changeQuantity = (id: number, amount: number) => {
+    setCartItems((items) => items
+      .map((item) => item.id === id ? { ...item, quantity: item.quantity + amount } : item)
+      .filter((item) => item.quantity > 0))
+  }
+
+  const removeFromBag = (id: number) => setCartItems((items) => items.filter((item) => item.id !== id))
 
   return (
     <main>
@@ -47,7 +58,12 @@ function App() {
         <div className="header-main">
           <button className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close menu' : 'Open menu'}>{menuOpen ? <X /> : <Menu />}</button>
           <a className="brand-logo" href="#home" aria-label="ROAR COUTURE home"><img src={roarLogo} alt="ROAR COUTURE" /></a>
-          <a className="header-social" href={instagramUrl} target="_blank" rel="noreferrer" aria-label="Visit Instagram"><Instagram size={18} /></a>
+          <div className="header-actions">
+            <a className="header-social" href={instagramUrl} target="_blank" rel="noreferrer" aria-label="Visit Instagram"><Instagram size={18} /></a>
+            <button className="bag-button" onClick={() => setCartOpen(true)} aria-label={`Open shopping bag, ${cartCount} items`}>
+              <ShoppingBag size={19} /><span className="bag-label">BAG</span><span className="bag-count">{cartCount}</span>
+            </button>
+          </div>
         </div>
         <nav className={menuOpen ? 'nav nav-open' : 'nav'} aria-label="Main navigation">
           <a href="#story" onClick={closeMenu}>The story</a>
@@ -81,17 +97,23 @@ function App() {
       <section className="collection" id="collection">
         <div className="collection-heading">
           <div><p className="eyebrow">THE ROAR COUTURE EDIT</p><h2>Find your<br /><em>own expression.</em></h2></div>
-          <p className="collection-note">A first look at the pieces in our collection.<br />Follow us for product details and launch updates.</p>
+          <p className="collection-note">A first look at the pieces in our collection.<br />Add a look to your bag to keep exploring.</p>
         </div>
         <div className="look-grid">
-          {collectionLooks.map((look, index) => (
-            <figure className="look-card" key={look}>
-              <img src={look} alt={`ROAR COUTURE collection look ${index + 1}`} loading={index < 4 ? 'eager' : 'lazy'} />
-              <figcaption><span>ROAR COUTURE</span><span>{String(index + 1).padStart(2, '0')}</span></figcaption>
-            </figure>
-          ))}
+          {collectionLooks.map((look, index) => {
+            const item = cartItems.find((cartItem) => cartItem.id === index)
+            return (
+              <figure className="look-card" key={look}>
+                <img src={look} alt={`ROAR COUTURE collection look ${index + 1}`} loading={index < 4 ? 'eager' : 'lazy'} />
+                <figcaption><span>ROAR COUTURE</span><span>{String(index + 1).padStart(2, '0')}</span></figcaption>
+                <button className={item ? 'add-to-bag added' : 'add-to-bag'} onClick={() => addToBag(index)}>
+                  {item ? 'ADD ANOTHER' : 'ADD TO BAG'} <Plus size={13} />
+                </button>
+              </figure>
+            )
+          })}
         </div>
-        <p className="collection-footnote">THE FIRST COLLECTION · MORE DETAILS COMING SOON</p>
+        <p className="collection-footnote">THE FIRST COLLECTION · PRODUCT DETAILS COMING SOON</p>
       </section>
 
       <section className="closing" id="contact" style={{ backgroundImage: `linear-gradient(rgba(26,24,21,.72), rgba(26,24,21,.8)), url(${africanDesign})` }}>
@@ -105,6 +127,50 @@ function App() {
         <span>© {new Date().getFullYear()} ROAR COUTURE. ALL RIGHTS RESERVED.</span>
         <a href={instagramUrl} target="_blank" rel="noreferrer">INSTAGRAM <ArrowRight size={12} /></a>
       </footer>
+
+      {cartOpen && <div className="cart-layer">
+        <button className="cart-backdrop" aria-label="Close shopping bag" onClick={() => setCartOpen(false)} />
+        <aside className="cart-drawer" role="dialog" aria-modal="true" aria-labelledby="cart-title">
+          <div className="cart-header">
+            <div><p className="eyebrow">ROAR COUTURE</p><h2 id="cart-title">Your bag <span>({cartCount})</span></h2></div>
+            <button className="cart-close" onClick={() => setCartOpen(false)} aria-label="Close shopping bag"><X /></button>
+          </div>
+          {cartItems.length === 0 ? (
+            <div className="cart-empty">
+              <ShoppingBag size={32} strokeWidth={1} />
+              <h3>Your bag is waiting.</h3>
+              <p>Explore the collection and add a look you love.</p>
+              <button className="cart-continue" onClick={() => { setCartOpen(false); document.getElementById('collection')?.scrollIntoView({ behavior: 'smooth' }) }}>EXPLORE COLLECTION <ArrowRight size={14} /></button>
+            </div>
+          ) : (
+            <>
+              <div className="cart-items">
+                {cartItems.map((item) => (
+                  <div className="cart-item" key={item.id}>
+                    <img src={collectionLooks[item.id]} alt={`ROAR COUTURE look ${item.id + 1}`} />
+                    <div className="cart-item-info">
+                      <p className="cart-item-brand">ROAR COUTURE</p>
+                      <h3>Look {String(item.id + 1).padStart(2, '0')}</h3>
+                      <p className="cart-price-note">Price to be confirmed</p>
+                      <div className="quantity-control">
+                        <button onClick={() => changeQuantity(item.id, -1)} aria-label={`Decrease Look ${item.id + 1} quantity`}><Minus size={12} /></button>
+                        <span>{item.quantity}</span>
+                        <button onClick={() => changeQuantity(item.id, 1)} aria-label={`Increase Look ${item.id + 1} quantity`}><Plus size={12} /></button>
+                      </div>
+                    </div>
+                    <button className="remove-item" onClick={() => removeFromBag(item.id)} aria-label={`Remove Look ${item.id + 1}`}><Trash2 size={15} /></button>
+                  </div>
+                ))}
+              </div>
+              <div className="cart-summary">
+                <p>Prices, sizes and availability will be confirmed when the collection launches.</p>
+                <button className="checkout-disabled" disabled>CHECKOUT COMING SOON</button>
+                <button className="keep-shopping" onClick={() => setCartOpen(false)}>CONTINUE EXPLORING</button>
+              </div>
+            </>
+          )}
+        </aside>
+      </div>}
     </main>
   )
 }
