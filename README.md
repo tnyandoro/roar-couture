@@ -16,6 +16,8 @@ npm run build
 npm run preview
 ```
 
+GitHub Pages is deployed from the `dist` output by the workflow in `.github/workflows/deploy.yml`. Set the repository's Pages source to **GitHub Actions**.
+
 ## Current scope
 
 - Responsive editorial-style landing page
