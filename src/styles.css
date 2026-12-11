@@ -446,3 +446,16 @@ body { background: var(--paper); }
   .nav a { font-size: 15px; letter-spacing: .035em; }
   .nav.nav-open { display: flex; }
 }
+
+
+/* Double the header social icon size while keeping the mobile scale proportional */
+.header-actions .header-social svg {
+  width: 38px;
+  height: 38px;
+}
+@media (max-width: 760px) {
+  .header-actions .header-social svg {
+    width: 34px;
+    height: 34px;
+  }
+}
