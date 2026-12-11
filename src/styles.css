@@ -448,14 +448,52 @@ body { background: var(--paper); }
 }
 
 
-/* Double the header social icon size while keeping the mobile scale proportional */
+/* Refined social row: icons match the shopping-bag icon scale */
+.header-actions {
+  gap: 18px;
+}
+.header-socials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+}
+.header-actions .header-social {
+  display: inline-flex;
+  width: 24px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--ink);
+  transition: color .2s ease, transform .2s ease;
+}
 .header-actions .header-social svg {
-  width: 38px;
-  height: 38px;
+  display: block;
+  width: 19px;
+  height: 19px;
+}
+.header-actions .header-social:hover {
+  color: var(--accent);
+  transform: translateY(-1px);
+}
+.header-social-placeholder {
+  cursor: default;
+  opacity: .92;
 }
 @media (max-width: 760px) {
+  .header-actions {
+    gap: 12px;
+  }
+  .header-socials {
+    gap: 10px;
+  }
+  .header-actions .header-social {
+    width: 22px;
+    height: 26px;
+  }
   .header-actions .header-social svg {
-    width: 34px;
-    height: 34px;
+    width: 19px;
+    height: 19px;
   }
 }
