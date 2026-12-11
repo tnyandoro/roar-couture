@@ -29,7 +29,7 @@ button { font: inherit; }
 .header-social { justify-self: end; display: flex; }
 .menu-toggle { display: none; border: 0; background: none; color: var(--ink); }
 .hero { height: min(710px, 76vw); min-height: 570px; position: relative; display: flex; align-items: center; overflow: hidden; background: #514b43; color: white; }
-.hero-image { position: absolute; inset: 0; background-position: center 38%; background-size: cover; transform: scale(1.015); animation: heroReveal 1.4s ease-out both; }
+.hero-image { position: absolute; inset: 0; background-position: center 24%; background-size: cover; transform: scale(1.015); animation: heroReveal 1.4s ease-out both; }
 .hero-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(18,17,15,.74) 0%, rgba(18,17,15,.42) 43%, rgba(18,17,15,.05) 100%); }
 .hero-copy { position: relative; z-index: 1; margin-left: 12.2%; margin-top: -8px; animation: copyReveal 1s .2s both; }
 .eyebrow { font-size: 9px; letter-spacing: .23em; font-weight: 600; color: #8f806e; }
@@ -82,7 +82,7 @@ button { font: inherit; }
   .header-social { justify-self: end; }
   .menu-toggle { display: flex; justify-self: start; padding: 4px; }
   .hero { min-height: 650px; height: calc(88svh - 104px); max-height: 760px; }
-  .hero-image { background-position: 58% center; }
+  .hero-image { background-position: 58% 24%; }
   .hero-shade { background: linear-gradient(90deg, rgba(18,17,15,.69), rgba(18,17,15,.12)), linear-gradient(0deg, rgba(18,17,15,.25), transparent); }
   .hero-copy { margin-left: 8%; margin-right: 6%; }
   .hero h1 { font-size: clamp(62px, 15vw, 88px); }
