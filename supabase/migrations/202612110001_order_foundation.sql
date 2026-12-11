@@ -51,6 +51,16 @@ create index if not exists idx_product_variants_available on public.product_vari
 alter table public.orders enable row level security;
 alter table public.order_items enable row level security;
 
+-- RLS controls row access; revoke table privileges as a second security boundary.
+revoke all on table public.orders from public;
+revoke all on table public.orders from anon;
+revoke all on table public.orders from authenticated;
+revoke all on table public.order_items from public;
+revoke all on table public.order_items from anon;
+revoke all on table public.order_items from authenticated;
+grant all on table public.orders to service_role;
+grant all on table public.order_items to service_role;
+
 -- No anonymous or authenticated policies are created. Customer order data is
 -- only accessed through the trusted server-side service role.
 
