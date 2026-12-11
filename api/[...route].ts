@@ -91,7 +91,7 @@ app.get(['/products', '/api/products'], async (_req, res) => {
     return
   }
 
-  res.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300')
+  res.set('Cache-Control', 'no-store')
   res.json({ data })
 })
 
