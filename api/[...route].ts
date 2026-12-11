@@ -65,7 +65,15 @@ app.get(['/health', '/api/health'], (_req, res) => {
   res.json({ status: 'ok', service: 'roar-couture-api', databaseConfigured: Boolean(supabase) })
 })
 
-app.get(['/collections', '/api/collections'], async (_req, res) => {\n  if (!supabase) { res.status(503).json({ error: 'Product catalogue is not configured yet.' }); return }\n  const { data, error } = await supabase.from('collections').select('id, slug, name, description, image_url, sort_order').eq('is_active', true).order('sort_order', { ascending: true })\n  if (error) { console.error('Collection query failed:', error.message); res.status(500).json({ error: 'Unable to load collections right now.' }); return }\n  res.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300')\n  res.json({ data })\n})\n\napp.get(['/products', '/api/products'], async (req, res) => {
+app.get(['/collections', '/api/collections'], async (_req, res) => {
+  if (!supabase) { res.status(503).json({ error: 'Product catalogue is not configured yet.' }); return }
+  const { data, error } = await supabase.from('collections').select('id, slug, name, description, image_url, sort_order').eq('is_active', true).order('sort_order', { ascending: true })
+  if (error) { console.error('Collection query failed:', error.message); res.status(500).json({ error: 'Unable to load collections right now.' }); return }
+  res.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300')
+  res.json({ data })
+})
+
+app.get(['/products', '/api/products'], async (req, res) => {
   if (!supabase) {
     res.status(503).json({ error: 'Product catalogue is not configured yet.' })
     return
