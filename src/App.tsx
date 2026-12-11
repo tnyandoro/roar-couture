@@ -126,9 +126,11 @@ function Storefront() {
       <header className="site-header">
         <div className="header-main">
           <button className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close menu' : 'Open menu'}>{menuOpen ? <X /> : <Menu />}</button>
-          <a className="brand-logo" href="#home" aria-label="ROAR COUTURE home"><img src={roarLogo} alt="ROAR COUTURE" /></a>
+          <div className="brand-stack">
+            <a className="brand-logo" href="#home" aria-label="ROAR COUTURE home"><img src={roarLogo} alt="ROAR COUTURE" /></a>
+            <a className="header-social" href={instagramUrl} target="_blank" rel="noreferrer" aria-label="Visit ROAR COUTURE on Instagram"><Instagram size={16} /></a>
+          </div>
           <div className="header-actions">
-            <a className="header-social" href={instagramUrl} target="_blank" rel="noreferrer" aria-label="Visit Instagram"><Instagram size={18} /></a>
             <button className="bag-button" onClick={() => setCartOpen(true)} aria-label={`Open shopping bag, ${cartCount} items`}>
               <ShoppingBag size={19} /><span className="bag-label">BAG</span><span className="bag-count">{cartCount}</span>
             </button>
