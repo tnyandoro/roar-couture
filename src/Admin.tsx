@@ -4,9 +4,10 @@ import { ArrowLeft, ImagePlus, LogOut, PackagePlus, Pencil, Plus, Save, ShieldCh
 import './admin.css'
 
 type Variant = { id?: string; size: string; sku: string | null; stock_quantity: number; is_active: boolean }
+type Collection = { id: string; slug: string; name: string }
 type Product = {
   id: string; slug: string; name: string; description: string | null; price_cents: number
-  currency: 'USD' | 'ZAR'; images: string[]; is_active: boolean; product_variants: Variant[]
+  currency: 'USD' | 'ZAR'; images: string[]; is_active: boolean; collection_id: string | null; collections?: Collection | null; product_variants: Variant[]
 }
 type DraftVariant = { size: string; sku: string; stock: string }
 
@@ -22,7 +23,9 @@ function Admin() {
   const [session, setSession] = useState<Awaited<ReturnType<NonNullable<typeof supabase>['auth']['getSession']>>['data']['session']>(null)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [products, setProducts] = useState<Product[]>([])\n  const [collections, setCollections] = useState<Collection[]>([])\n  const [collectionId, setCollectionId] = useState('')
+  const [products, setProducts] = useState<Product[]>([])
+  const [collections, setCollections] = useState<Collection[]>([])
+  const [collectionId, setCollectionId] = useState('')
   const [editing, setEditing] = useState<Product | null>(null)
   const [name, setName] = useState('')
   const [slug, setSlug] = useState('')
@@ -57,8 +60,15 @@ function Admin() {
   }, [session])
 
   const loadProducts = useCallback(async () => {
-    const result = await request('/admin/products') as { data: Product[] }
-    setProducts(result.data || [])
+    const [productResult, collectionResponse] = await Promise.all([
+      request('/admin/products') as Promise<{ data: Product[] }>,
+      fetch(`${apiBase}/collections`).then(async (response) => {
+        if (!response.ok) throw new Error('Unable to load collections.')
+        return response.json() as Promise<{ data: Collection[] }>
+      }),
+    ])
+    setProducts(productResult.data || [])
+    setCollections(collectionResponse.data || [])
   }, [request])
 
   useEffect(() => {
@@ -171,7 +181,9 @@ function Admin() {
             <label>Product name<input value={name} onChange={(event) => { setName(event.target.value); if (!editing) setSlug(event.target.value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')) }} placeholder="e.g. Signature tailored set" required /></label>
             <label>URL slug<input value={slug} onChange={(event) => setSlug(event.target.value)} placeholder="signature-tailored-set" required /></label>
             <label>Price<input type="number" min="0" step="0.01" value={price} onChange={(event) => setPrice(event.target.value)} placeholder="0.00" required /></label>
-            <label>Collection<select value={collectionId} onChange={(event) => setCollectionId(event.target.value)}><option value="">Unassigned collection</option>{collections.map((collection) => <option key={collection.id} value={collection.id}>{collection.name}</option>)}</select></label>\n            <label>Currency<select value={currency} onChange={(event) => setCurrency(event.target.value as 'USD' | 'ZAR')}><option value="USD">USD · US Dollar</option><option value="ZAR">ZAR · South African Rand</option></select></label>
+            <label>Collection<select value={collectionId} onChange={(event) => setCollectionId(event.target.value)}><option value="">Unassigned collection</option>{collections.map((collection) => <option key={collection.id} value={collection.id}>{collection.name}</option>)}</select></label>
+            <label>Collection<select value={collectionId} onChange={(event) => setCollectionId(event.target.value)}><option value="">Unassigned collection</option>{collections.map((collection) => <option key={collection.id} value={collection.id}>{collection.name}</option>)}</select></label>
+            <label>Currency<select value={currency} onChange={(event) => setCurrency(event.target.value as 'USD' | 'ZAR')}><option value="USD">USD · US Dollar</option><option value="ZAR">ZAR · South African Rand</option></select></label>
           </div>
           <label className="admin-wide-label">Description<textarea rows={3} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Describe the fabric, fit and details…" /></label>
           <div className="admin-subheading"><h3>Product imagery</h3><label className="admin-upload"><ImagePlus size={16}/> ADD IMAGES<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple onChange={(event) => uploadImages(event.target.files)} /></label></div>
