@@ -16,6 +16,7 @@ type ProductVariant = {
   stock_quantity: number
   is_active: boolean
 }
+type Collection = { id: string; slug: string; name: string; description: string | null; image_url: string | null; sort_order: number }
 type Product = {
   id: string
   slug: string
@@ -25,6 +26,8 @@ type Product = {
   currency: 'USD' | 'ZAR'
   images: string[]
   is_active: boolean
+  collection_id: string | null
+  collections?: { id: string; slug: string; name: string } | null
   product_variants: ProductVariant[]
 }
 type CartItem = { productId: string; variantId: string; quantity: number }
@@ -37,6 +40,8 @@ function Storefront() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)
   const [products, setProducts] = useState<Product[]>([])
+  const [collections, setCollections] = useState<Collection[]>([])
+  const [selectedCollection, setSelectedCollection] = useState('all')
   const [selectedSizes, setSelectedSizes] = useState<Record<string, string>>({})
   const [cartItems, setCartItems] = useState<CartItem[]>(() => {
     try {
@@ -55,9 +60,15 @@ function Storefront() {
     setLoading(true)
     setCatalogueError('')
     try {
-      const response = await fetch(`${apiBase}/products`, { headers: { Accept: 'application/json' } })
+      const [response, collectionResponse] = await Promise.all([
+        fetch(`${apiBase}/products`, { headers: { Accept: 'application/json' } }),
+        fetch(`${apiBase}/collections`, { headers: { Accept: 'application/json' } }),
+      ])
       const body = await response.json().catch(() => ({})) as { data?: Product[]; error?: string }
+      const collectionBody = await collectionResponse.json().catch(() => ({})) as { data?: Collection[]; error?: string }
       if (!response.ok) throw new Error(body.error || 'The collection could not be loaded.')
+      if (!collectionResponse.ok) throw new Error(collectionBody.error || 'Collections could not be loaded.')
+      setCollections(Array.isArray(collectionBody.data) ? collectionBody.data : [])
       const catalogue = Array.isArray(body.data) ? body.data : []
       setProducts(catalogue)
       setSelectedSizes((current) => {
@@ -83,6 +94,7 @@ function Storefront() {
   }, [cartItems])
 
   const productsById = useMemo(() => new Map(products.map((product) => [product.id, product])), [products])
+  const visibleProducts = selectedCollection === 'all' ? products : products.filter((product) => product.collections?.slug === selectedCollection)
   const cartLines = cartItems.flatMap((item) => {
     const product = productsById.get(item.productId)
     const variant = product?.product_variants?.find((entry) => entry.id === item.variantId)
@@ -186,13 +198,17 @@ function Storefront() {
           <div><p className="eyebrow">CURATED BY ROAR COUTURE</p><h2>The collection<br /><em>starts here.</em></h2></div>
           <p className="collection-note">A focused edit of pieces chosen for their character,<br />versatility and unmistakable point of view.</p>
         </div>
+        {!loading && !catalogueError && collections.length > 0 && <div className="collection-filter" role="group" aria-label="Browse collections">
+          <button className={selectedCollection === 'all' ? 'collection-filter-button is-selected' : 'collection-filter-button'} onClick={() => setSelectedCollection('all')}>ALL PIECES</button>
+          {collections.map((collection) => <button key={collection.id} className={selectedCollection === collection.slug ? 'collection-filter-button is-selected' : 'collection-filter-button'} onClick={() => setSelectedCollection(collection.slug)}>{collection.name.toUpperCase()}</button>)}
+        </div>}
         {loading ? <div className="catalogue-state" role="status">Curating the collection…</div> : catalogueError ? (
           <div className="catalogue-state" role="alert"><p>{catalogueError}</p><button className="catalogue-retry" onClick={() => void loadProducts()}>TRY AGAIN <ArrowRight size={14} /></button></div>
-        ) : products.length === 0 ? (
+        ) : visibleProducts.length === 0 ? (
           <div className="catalogue-state"><img src={africanDesign} alt="" /><h3>The collection is taking shape.</h3><p>Our next pieces will appear here as soon as they are published.</p></div>
         ) : (
           <div className="look-grid">
-            {products.map((product, index) => {
+            {visibleProducts.map((product, index) => {
               const availableVariants = product.product_variants?.filter((variant) => variant.is_active && variant.stock_quantity > 0) || []
               const selectedVariant = availableVariants.find((variant) => variant.id === selectedSizes[product.id])
               const image = product.images?.[0] || africanDesign

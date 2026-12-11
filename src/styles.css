@@ -497,3 +497,49 @@ body { background: var(--paper); }
     height: 19px;
   }
 }
+
+
+/* Collection-led storefront navigation */
+.collection-filter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  margin: -18px 3.2% 42px;
+  padding: 17px 0;
+  border-top: 1px solid #e5e0d7;
+  border-bottom: 1px solid #e5e0d7;
+}
+.collection-filter-button {
+  position: relative;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: #777168;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .15em;
+  cursor: pointer;
+  transition: color .2s ease;
+}
+.collection-filter-button:hover,
+.collection-filter-button.is-selected { color: var(--ink); }
+.collection-filter-button.is-selected::after {
+  position: absolute;
+  right: 0;
+  bottom: 1px;
+  left: 0;
+  height: 1px;
+  background: var(--accent);
+  content: '';
+}
+@media (max-width: 760px) {
+  .collection-filter {
+    justify-content: flex-start;
+    gap: 5px 19px;
+    margin: 0 2% 28px;
+    padding: 13px 0;
+  }
+  .collection-filter-button { font-size: 8px; }
+}

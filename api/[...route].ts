@@ -59,13 +59,21 @@ async function requireAdmin(req: AdminRequest, res: Response, next: NextFunction
   next()
 }
 
-const productFields = 'id, slug, name, description, price_cents, currency, images, is_active, created_at, updated_at, product_variants(id, size, sku, stock_quantity, is_active)'
+const productFields = 'id, slug, name, description, price_cents, currency, images, is_active, collection_id, created_at, updated_at, collections(id, slug, name), product_variants(id, size, sku, stock_quantity, is_active)'
 
 app.get(['/health', '/api/health'], (_req, res) => {
   res.json({ status: 'ok', service: 'roar-couture-api', databaseConfigured: Boolean(supabase) })
 })
 
-app.get(['/products', '/api/products'], async (_req, res) => {
+app.get(['/collections', '/api/collections'], async (_req, res) => {
+  if (!supabase) { res.status(503).json({ error: 'Product catalogue is not configured yet.' }); return }
+  const { data, error } = await supabase.from('collections').select('id, slug, name, description, image_url, sort_order').eq('is_active', true).order('sort_order', { ascending: true })
+  if (error) { console.error('Collection query failed:', error.message); res.status(500).json({ error: 'Unable to load collections right now.' }); return }
+  res.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300')
+  res.json({ data })
+})
+
+app.get(['/products', '/api/products'], async (req, res) => {
   if (!supabase) {
     res.status(503).json({ error: 'Product catalogue is not configured yet.' })
     return
@@ -103,7 +111,7 @@ app.get(['/admin/products', '/api/admin/products'], requireAdmin, async (_req, r
 })
 
 app.post(['/admin/products', '/api/admin/products'], requireAdmin, async (req, res) => {
-  const { slug, name, description = null, price_cents, currency = 'USD', images = [], is_active = false, variants = [] } = req.body ?? {}
+  const { slug, name, description = null, price_cents, currency = 'USD', images = [], is_active = false, collection_id = null, variants = [] } = req.body ?? {}
   if (typeof slug !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
     || typeof name !== 'string' || !name.trim()
     || !Number.isSafeInteger(price_cents) || price_cents < 0
@@ -119,7 +127,7 @@ app.post(['/admin/products', '/api/admin/products'], requireAdmin, async (req, r
 
   const { data: product, error } = await supabase!
     .from('products')
-    .insert({ slug, name: name.trim(), description, price_cents, currency, images, is_active })
+    .insert({ slug, name: name.trim(), description, price_cents, currency, images, is_active, collection_id: collection_id || null })
     .select('id')
     .single()
 
@@ -151,7 +159,7 @@ app.post(['/admin/products', '/api/admin/products'], requireAdmin, async (req, r
 
 app.patch(['/admin/products/:id', '/api/admin/products/:id'], requireAdmin, async (req, res) => {
   const { id } = req.params
-  const allowed = ['slug', 'name', 'description', 'price_cents', 'currency', 'images', 'is_active']
+  const allowed = ['slug', 'name', 'description', 'price_cents', 'currency', 'images', 'is_active', 'collection_id']
   const changes: Record<string, unknown> = {}
   for (const field of allowed) {
     if (Object.prototype.hasOwnProperty.call(req.body ?? {}, field)) changes[field] = req.body[field]
