@@ -1,55 +1,123 @@
 import Admin from './Admin'
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ArrowDown, ArrowRight, Instagram, Menu, X, ShoppingBag, Plus, Minus, Trash2 } from 'lucide-react'
 import roarLogo from './assets/roar-logo.jpg'
 import redBlueSet from './assets/Rednblue_set.jpeg'
-import whiteBrownSet from './assets/Whitenbrown_set.jpeg'
-import whiteSet from './assets/Whiteset.jpeg'
 import africanDesign from './assets/africandesign.jpeg'
-import blackSet from './assets/blackset.jpeg'
-import blackBrownSet from './assets/blaknbrownset.jpeg'
-import blackDress from './assets/blnkidress.jpeg'
-import blueSet from './assets/blueset.jpeg'
-import brownBlackSet from './assets/brownnblackset.jpeg'
-import brownWhiteSet from './assets/brownnwhiteset.jpeg'
-import brownSet from './assets/brownset.jpeg'
-import goldSet from './assets/goldset.jpeg'
-import greenSet from './assets/greenset.jpeg'
-import whiteBlueDress from './assets/whitenbluedress.jpeg'
 
 const instagramUrl = 'https://www.instagram.com/roar.couture.official/'
+const apiBase = import.meta.env.VITE_API_BASE_URL || '/api'
+const CART_STORAGE_KEY = 'roar-couture-cart'
 
-const collectionLooks = [
-  redBlueSet, whiteBrownSet, whiteSet, africanDesign, blackSet, blackBrownSet,
-  blackDress, blueSet, brownBlackSet, brownWhiteSet, brownSet, goldSet, greenSet, whiteBlueDress,
-]
+type ProductVariant = {
+  id: string
+  size: string
+  sku: string | null
+  stock_quantity: number
+  is_active: boolean
+}
+type Product = {
+  id: string
+  slug: string
+  name: string
+  description: string | null
+  price_cents: number
+  currency: 'USD' | 'ZAR'
+  images: string[]
+  is_active: boolean
+  product_variants: ProductVariant[]
+}
+type CartItem = { productId: string; variantId: string; quantity: number }
 
-type CartItem = { id: number; quantity: number }
+function formatPrice(priceCents: number, currency: Product['currency']) {
+  return new Intl.NumberFormat('en-ZA', { style: 'currency', currency }).format(priceCents / 100)
+}
 
 function Storefront() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)
-  const [cartItems, setCartItems] = useState<CartItem[]>([])
+  const [products, setProducts] = useState<Product[]>([])
+  const [selectedSizes, setSelectedSizes] = useState<Record<string, string>>({})
+  const [cartItems, setCartItems] = useState<CartItem[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || '[]')
+      return Array.isArray(saved) ? saved.filter((item): item is CartItem =>
+        typeof item?.productId === 'string' && typeof item?.variantId === 'string'
+        && Number.isInteger(item?.quantity) && item.quantity > 0) : []
+    } catch { return [] }
+  })
+  const [loading, setLoading] = useState(true)
+  const [catalogueError, setCatalogueError] = useState('')
   const closeMenu = () => setMenuOpen(false)
   const cartCount = cartItems.reduce((total, item) => total + item.quantity, 0)
 
-  const addToBag = (id: number) => {
+  const loadProducts = async () => {
+    setLoading(true)
+    setCatalogueError('')
+    try {
+      const response = await fetch(`${apiBase}/products`, { headers: { Accept: 'application/json' } })
+      const body = await response.json().catch(() => ({})) as { data?: Product[]; error?: string }
+      if (!response.ok) throw new Error(body.error || 'The collection could not be loaded.')
+      const catalogue = Array.isArray(body.data) ? body.data : []
+      setProducts(catalogue)
+      setSelectedSizes((current) => {
+        const next = { ...current }
+        catalogue.forEach((product) => {
+          const available = product.product_variants?.filter((variant) => variant.is_active && variant.stock_quantity > 0) || []
+          if (!available.some((variant) => variant.id === next[product.id])) {
+            next[product.id] = available[0]?.id || ''
+          }
+        })
+        return next
+      })
+    } catch (reason) {
+      setCatalogueError(reason instanceof Error ? reason.message : 'The collection could not be loaded.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => { void loadProducts() }, [])
+  useEffect(() => {
+    try { localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartItems)) } catch { /* Storage may be unavailable. */ }
+  }, [cartItems])
+
+  const productsById = useMemo(() => new Map(products.map((product) => [product.id, product])), [products])
+  const cartLines = cartItems.flatMap((item) => {
+    const product = productsById.get(item.productId)
+    const variant = product?.product_variants?.find((entry) => entry.id === item.variantId)
+    return product && variant ? [{ ...item, product, variant }] : []
+  })
+
+  const addToBag = (product: Product) => {
+    const variantId = selectedSizes[product.id]
+    if (!variantId) return
     setCartItems((items) => {
-      const existing = items.find((item) => item.id === id)
+      const existing = items.find((item) => item.productId === product.id && item.variantId === variantId)
       return existing
-        ? items.map((item) => item.id === id ? { ...item, quantity: item.quantity + 1 } : item)
-        : [...items, { id, quantity: 1 }]
+        ? items.map((item) => item.productId === product.id && item.variantId === variantId
+          ? { ...item, quantity: item.quantity + 1 } : item)
+        : [...items, { productId: product.id, variantId, quantity: 1 }]
     })
     setCartOpen(true)
   }
 
-  const changeQuantity = (id: number, amount: number) => {
+  const changeQuantity = (productId: string, variantId: string, amount: number) => {
     setCartItems((items) => items
-      .map((item) => item.id === id ? { ...item, quantity: item.quantity + amount } : item)
+      .map((item) => item.productId === productId && item.variantId === variantId
+        ? { ...item, quantity: Math.max(0, item.quantity + amount) } : item)
       .filter((item) => item.quantity > 0))
   }
 
-  const removeFromBag = (id: number) => setCartItems((items) => items.filter((item) => item.id !== id))
+  const removeFromBag = (productId: string, variantId: string) => {
+    setCartItems((items) => items.filter((item) => item.productId !== productId || item.variantId !== variantId))
+  }
+
+  const totals = cartLines.reduce<Record<string, number>>((result, item) => {
+    result[item.product.currency] = (result[item.product.currency] || 0)
+      + item.product.price_cents * item.quantity
+    return result
+  }, {})
 
   return (
     <main>
@@ -98,23 +166,42 @@ function Storefront() {
       <section className="collection" id="collection">
         <div className="collection-heading">
           <div><p className="eyebrow">THE ROAR COUTURE EDIT</p><h2>Find your<br /><em>own expression.</em></h2></div>
-          <p className="collection-note">A first look at the pieces in our collection.<br />Add a look to your bag to keep exploring.</p>
+          <p className="collection-note">Discover pieces from the ROAR COUTURE collection.<br />Select your size and add a piece to your bag.</p>
         </div>
-        <div className="look-grid">
-          {collectionLooks.map((look, index) => {
-            const item = cartItems.find((cartItem) => cartItem.id === index)
-            return (
-              <figure className="look-card" key={look}>
-                <img src={look} alt={`ROAR COUTURE collection look ${index + 1}`} loading={index < 4 ? 'eager' : 'lazy'} />
-                <figcaption><span>ROAR COUTURE</span><span>{String(index + 1).padStart(2, '0')}</span></figcaption>
-                <button className={item ? 'add-to-bag added' : 'add-to-bag'} onClick={() => addToBag(index)}>
-                  {item ? 'ADD ANOTHER' : 'ADD TO BAG'} <Plus size={13} />
-                </button>
-              </figure>
-            )
-          })}
-        </div>
-        <p className="collection-footnote">THE FIRST COLLECTION · PRODUCT DETAILS COMING SOON</p>
+        {loading ? <div className="catalogue-state" role="status">Curating the collection…</div> : catalogueError ? (
+          <div className="catalogue-state" role="alert"><p>{catalogueError}</p><button className="catalogue-retry" onClick={() => void loadProducts()}>TRY AGAIN <ArrowRight size={14} /></button></div>
+        ) : products.length === 0 ? (
+          <div className="catalogue-state"><img src={africanDesign} alt="" /><h3>The collection is taking shape.</h3><p>Our next pieces will appear here as soon as they are published.</p></div>
+        ) : (
+          <div className="look-grid">
+            {products.map((product, index) => {
+              const availableVariants = product.product_variants?.filter((variant) => variant.is_active && variant.stock_quantity > 0) || []
+              const selectedVariant = availableVariants.find((variant) => variant.id === selectedSizes[product.id])
+              const image = product.images?.[0] || africanDesign
+              return (
+                <article className="look-card product-card" key={product.id}>
+                  <img src={image} alt={product.name} loading={index < 4 ? 'eager' : 'lazy'} />
+                  <div className="product-card-info">
+                    <p className="product-brand">ROAR COUTURE</p>
+                    <h3>{product.name}</h3>
+                    <p className="product-price">{formatPrice(product.price_cents, product.currency)}</p>
+                    {product.description && <p className="product-description">{product.description}</p>}
+                    <label className="product-size-label">SIZE
+                      <select value={selectedVariant?.id || ''} onChange={(event) => setSelectedSizes((current) => ({ ...current, [product.id]: event.target.value }))} disabled={!availableVariants.length} aria-label={`Choose size for ${product.name}`}>
+                        {!availableVariants.length && <option value="">SOLD OUT</option>}
+                        {availableVariants.map((variant) => <option value={variant.id} key={variant.id}>{variant.size} · {variant.stock_quantity} available</option>)}
+                      </select>
+                    </label>
+                    <button className="add-to-bag product-add" onClick={() => addToBag(product)} disabled={!selectedVariant}>
+                      {selectedVariant ? 'ADD TO BAG' : 'OUT OF STOCK'} <Plus size={13} />
+                    </button>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+        )}
+        <p className="collection-footnote">THE ROAR COUTURE COLLECTION</p>
       </section>
 
       <section className="closing" id="contact" style={{ backgroundImage: `linear-gradient(rgba(26,24,21,.72), rgba(26,24,21,.8)), url(${africanDesign})` }}>
@@ -136,35 +223,37 @@ function Storefront() {
             <div><p className="eyebrow">ROAR COUTURE</p><h2 id="cart-title">Your bag <span>({cartCount})</span></h2></div>
             <button className="cart-close" onClick={() => setCartOpen(false)} aria-label="Close shopping bag"><X /></button>
           </div>
-          {cartItems.length === 0 ? (
+          {cartLines.length === 0 ? (
             <div className="cart-empty">
               <ShoppingBag size={32} strokeWidth={1} />
               <h3>Your bag is waiting.</h3>
-              <p>Explore the collection and add a look you love.</p>
+              <p>Explore the collection and add a piece you love.</p>
               <button className="cart-continue" onClick={() => { setCartOpen(false); document.getElementById('collection')?.scrollIntoView({ behavior: 'smooth' }) }}>EXPLORE COLLECTION <ArrowRight size={14} /></button>
             </div>
           ) : (
             <>
               <div className="cart-items">
-                {cartItems.map((item) => (
-                  <div className="cart-item" key={item.id}>
-                    <img src={collectionLooks[item.id]} alt={`ROAR COUTURE look ${item.id + 1}`} />
+                {cartLines.map((item) => (
+                  <div className="cart-item" key={item.variantId}>
+                    <img src={item.product.images?.[0] || africanDesign} alt={item.product.name} />
                     <div className="cart-item-info">
                       <p className="cart-item-brand">ROAR COUTURE</p>
-                      <h3>Look {String(item.id + 1).padStart(2, '0')}</h3>
-                      <p className="cart-price-note">Price to be confirmed</p>
+                      <h3>{item.product.name}</h3>
+                      <p className="cart-price-note">Size: {item.variant.size}</p>
+                      <p className="cart-price-note">{formatPrice(item.product.price_cents, item.product.currency)}</p>
                       <div className="quantity-control">
-                        <button onClick={() => changeQuantity(item.id, -1)} aria-label={`Decrease Look ${item.id + 1} quantity`}><Minus size={12} /></button>
+                        <button onClick={() => changeQuantity(item.productId, item.variantId, -1)} aria-label={`Decrease ${item.product.name} quantity`}><Minus size={12} /></button>
                         <span>{item.quantity}</span>
-                        <button onClick={() => changeQuantity(item.id, 1)} aria-label={`Increase Look ${item.id + 1} quantity`}><Plus size={12} /></button>
+                        <button onClick={() => changeQuantity(item.productId, item.variantId, 1)} aria-label={`Increase ${item.product.name} quantity`}><Plus size={12} /></button>
                       </div>
                     </div>
-                    <button className="remove-item" onClick={() => removeFromBag(item.id)} aria-label={`Remove Look ${item.id + 1}`}><Trash2 size={15} /></button>
+                    <button className="remove-item" onClick={() => removeFromBag(item.productId, item.variantId)} aria-label={`Remove ${item.product.name}`}><Trash2 size={15} /></button>
                   </div>
                 ))}
               </div>
               <div className="cart-summary">
-                <p>Prices, sizes and availability will be confirmed when the collection launches.</p>
+                {Object.entries(totals).map(([currency, amount]) => <p className="cart-total" key={currency}>Subtotal · {currency}: <strong>{formatPrice(amount, currency as Product['currency'])}</strong></p>)}
+                <p>Stock is checked again at checkout. Delivery costs are calculated separately.</p>
                 <button className="checkout-disabled" disabled>CHECKOUT COMING SOON</button>
                 <button className="keep-shopping" onClick={() => setCartOpen(false)}>CONTINUE EXPLORING</button>
               </div>
@@ -176,9 +265,6 @@ function Storefront() {
   )
 }
 
-export default App
-
-
-function App() {
+export default function App() {
   return (window.location.pathname === '/admin' || window.location.pathname === '/admin/') ? <Admin /> : <Storefront />
 }
