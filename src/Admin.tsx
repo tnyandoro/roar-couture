@@ -22,7 +22,7 @@ function Admin() {
   const [session, setSession] = useState<Awaited<ReturnType<NonNullable<typeof supabase>['auth']['getSession']>>['data']['session']>(null)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [products, setProducts] = useState<Product[]>([])
+  const [products, setProducts] = useState<Product[]>([])\n  const [collections, setCollections] = useState<Collection[]>([])\n  const [collectionId, setCollectionId] = useState('')
   const [editing, setEditing] = useState<Product | null>(null)
   const [name, setName] = useState('')
   const [slug, setSlug] = useState('')
@@ -67,13 +67,13 @@ function Admin() {
 
   const resetForm = () => {
     setEditing(null); setName(''); setSlug(''); setDescription(''); setPrice('')
-    setCurrency('USD'); setImages([]); setVariants([blankVariant()]); setActive(false)
+    setCurrency('USD'); setImages([]); setVariants([blankVariant()]); setActive(false); setCollectionId('')
   }
 
   const editProduct = (product: Product) => {
     setEditing(product); setName(product.name); setSlug(product.slug)
     setDescription(product.description || ''); setPrice((product.price_cents / 100).toFixed(2))
-    setCurrency(product.currency); setImages(product.images || []); setActive(product.is_active)
+    setCurrency(product.currency); setImages(product.images || []); setActive(product.is_active); setCollectionId(product.collection_id || '')
     setVariants(product.product_variants?.map((variant) => ({
       size: variant.size, sku: variant.sku || '', stock: String(variant.stock_quantity),
     })) || [blankVariant()])
@@ -109,7 +109,7 @@ function Admin() {
     try {
       const payload = {
         name: name.trim(), slug: slug.trim(), description: description.trim() || null,
-        price_cents: Math.round(Number(price) * 100), currency, images, is_active: active,
+        price_cents: Math.round(Number(price) * 100), currency, images, is_active: active, collection_id: collectionId || null,
         variants: variants.filter((variant) => variant.size.trim()).map((variant) => ({
           size: variant.size.trim(), sku: variant.sku.trim() || null,
           stock_quantity: Number(variant.stock), is_active: true,
@@ -171,7 +171,7 @@ function Admin() {
             <label>Product name<input value={name} onChange={(event) => { setName(event.target.value); if (!editing) setSlug(event.target.value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')) }} placeholder="e.g. Signature tailored set" required /></label>
             <label>URL slug<input value={slug} onChange={(event) => setSlug(event.target.value)} placeholder="signature-tailored-set" required /></label>
             <label>Price<input type="number" min="0" step="0.01" value={price} onChange={(event) => setPrice(event.target.value)} placeholder="0.00" required /></label>
-            <label>Currency<select value={currency} onChange={(event) => setCurrency(event.target.value as 'USD' | 'ZAR')}><option value="USD">USD · US Dollar</option><option value="ZAR">ZAR · South African Rand</option></select></label>
+            <label>Collection<select value={collectionId} onChange={(event) => setCollectionId(event.target.value)}><option value="">Unassigned collection</option>{collections.map((collection) => <option key={collection.id} value={collection.id}>{collection.name}</option>)}</select></label>\n            <label>Currency<select value={currency} onChange={(event) => setCurrency(event.target.value as 'USD' | 'ZAR')}><option value="USD">USD · US Dollar</option><option value="ZAR">ZAR · South African Rand</option></select></label>
           </div>
           <label className="admin-wide-label">Description<textarea rows={3} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Describe the fabric, fit and details…" /></label>
           <div className="admin-subheading"><h3>Product imagery</h3><label className="admin-upload"><ImagePlus size={16}/> ADD IMAGES<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple onChange={(event) => uploadImages(event.target.files)} /></label></div>
@@ -191,7 +191,7 @@ function Admin() {
       <section className="admin-products"><div className="admin-panel-heading"><div><p className="admin-eyebrow">YOUR COLLECTION</p><h2>All products</h2></div><span className="admin-muted">{products.filter((product) => product.is_active).length} published</span></div>
         {products.length === 0 ? <div className="admin-empty"><PackagePlus size={28}/><h3>Your catalogue starts here.</h3><p>Add your first product using the form above.</p></div> : <div className="admin-product-list">{products.map((product) => <article className="admin-product-row" key={product.id}>
           {product.images[0] ? <img src={product.images[0]} alt="" /> : <div className="admin-product-placeholder"><ImagePlus size={20}/></div>}
-          <div className="admin-product-detail"><h3>{product.name}</h3><p>{product.slug} · {product.currency} {(product.price_cents / 100).toFixed(2)}</p><span>{product.product_variants?.length || 0} sizes · {product.product_variants?.reduce((sum, variant) => sum + variant.stock_quantity, 0) || 0} in stock</span></div>
+          <div className="admin-product-detail"><h3>{product.name}</h3><p>{product.collections?.name || 'Unassigned'} · {product.slug} · {product.currency} {(product.price_cents / 100).toFixed(2)}</p><span>{product.product_variants?.length || 0} sizes · {product.product_variants?.reduce((sum, variant) => sum + variant.stock_quantity, 0) || 0} in stock</span></div>
           <span className={product.is_active ? 'admin-status is-live' : 'admin-status'}>{product.is_active ? 'PUBLISHED' : 'DRAFT / ARCHIVED'}</span>
           <div className="admin-product-actions"><button onClick={() => editProduct(product)} aria-label={`Edit ${product.name}`}><Pencil size={16}/></button>{product.is_active && <button onClick={() => archiveProduct(product)} aria-label={`Archive ${product.name}`}><Trash2 size={16}/></button>}</div>
         </article>)}</div>}
