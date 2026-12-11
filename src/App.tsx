@@ -121,7 +121,7 @@ function Storefront() {
 
   return (
     <main>
-      <div className="announcement">A new expression of style is coming. <a href={instagramUrl} target="_blank" rel="noreferrer">Follow our journey <ArrowRight size={12} /></a></div>
+      <div className="announcement">THE ROAR COUTURE EDIT · A MORE CONSIDERED WAY TO DRESS <a href={instagramUrl} target="_blank" rel="noreferrer">FOLLOW THE JOURNEY <ArrowRight size={12} /></a></div>
 
       <header className="site-header">
         <div className="header-main">
@@ -135,9 +135,9 @@ function Storefront() {
           </div>
         </div>
         <nav className={menuOpen ? 'nav nav-open' : 'nav'} aria-label="Main navigation">
-          <a href="#story" onClick={closeMenu}>The story</a>
-          <a href="#collection" onClick={closeMenu}>Collection</a>
-          <a href="#contact" onClick={closeMenu}>Contact</a>
+          <a href="#collection" onClick={closeMenu}>Shop the edit</a>
+          <a href="#story" onClick={closeMenu}>Our point of view</a>
+          <a href="#contact" onClick={closeMenu}>Connect</a>
         </nav>
       </header>
 
@@ -145,28 +145,40 @@ function Storefront() {
         <div className="hero-image" role="img" aria-label="ROAR COUTURE collection look" style={{ backgroundImage: `url(${redBlueSet})` }} />
         <div className="hero-shade" />
         <div className="hero-copy">
-          <p className="eyebrow light">CONFIDENCE, IN EVERY THREAD</p>
-          <h1>Wear your<br /><em>presence.</em></h1>
-          <p className="hero-description">Style is more than what you wear.<br />It is the energy you bring into the room.</p>
-          <a className="hero-link" href="#collection">DISCOVER ROAR <ArrowRight size={16} /></a>
+          <p className="eyebrow light">THE ROAR COUTURE POINT OF VIEW</p>
+          <h1>Dress with<br /><em>intention.</em></h1>
+          <p className="hero-description">A considered edit of fashion for the way<br />you want to move through the world.</p>
+          <a className="hero-link" href="#collection">EXPLORE THE COLLECTION <ArrowRight size={16} /></a>
         </div>
-        <div className="hero-index"><span>01</span><span className="index-line" /><span>14</span></div>
-        <a className="scroll-cue" href="#story"><span>SCROLL TO EXPLORE</span><ArrowDown size={14} /></a>
+        <div className="hero-index"><span>ROAR</span><span className="index-line" /><span>01</span></div>
+        <a className="scroll-cue" href="#story"><span>SCROLL TO DISCOVER</span><ArrowDown size={14} /></a>
       </section>
 
       <section className="intro section-wrap" id="story">
-        <div className="intro-label"><span className="eyebrow">THE ROAR COUTURE POINT OF VIEW</span><span className="small-rule" /></div>
+        <div className="intro-label"><span className="eyebrow">A BOUTIQUE WITH A POINT OF VIEW</span><span className="small-rule" /></div>
         <div className="intro-copy">
-          <h2>Quietly bold.<br /><em>Unmistakably you.</em></h2>
-          <p>We believe great style begins with how you feel. ROAR COUTURE is a space for personal expression, confident choices and pieces that let your presence speak first.</p>
-          <a className="text-link" href={instagramUrl} target="_blank" rel="noreferrer">GET TO KNOW US <ArrowRight size={15} /></a>
+          <h2>Less, but<br /><em>better chosen.</em></h2>
+          <p>ROAR COUTURE is a premium fashion boutique built around a simple belief: what you wear should feel like you. We curate our own collection with an eye for distinctive style, thoughtful details and pieces that earn their place in your wardrobe.</p>
+          <a className="text-link" href="#collection">DISCOVER THE ROAR EDIT <ArrowRight size={15} /></a>
+        </div>
+      </section>
+
+      <section className="editorial-feature" aria-labelledby="editorial-title">
+        <div className="editorial-image">
+          <img src={africanDesign} alt="A look from the ROAR COUTURE visual collection" loading="lazy" />
+        </div>
+        <div className="editorial-copy">
+          <p className="eyebrow">THE ART OF PERSONAL STYLE</p>
+          <h2 id="editorial-title">Your wardrobe.<br /><em>Your signature.</em></h2>
+          <p>Not more clothes. More considered choices. Discover pieces selected to bring character, confidence and a little more intention to the everyday.</p>
+          <a className="text-link" href="#collection">MEET THE COLLECTION <ArrowRight size={15} /></a>
         </div>
       </section>
 
       <section className="collection" id="collection">
         <div className="collection-heading">
-          <div><p className="eyebrow">THE ROAR COUTURE EDIT</p><h2>Find your<br /><em>own expression.</em></h2></div>
-          <p className="collection-note">Discover pieces from the ROAR COUTURE collection.<br />Select your size and add a piece to your bag.</p>
+          <div><p className="eyebrow">CURATED BY ROAR COUTURE</p><h2>The collection<br /><em>starts here.</em></h2></div>
+          <p className="collection-note">A focused edit of pieces chosen for their character,<br />versatility and unmistakable point of view.</p>
         </div>
         {loading ? <div className="catalogue-state" role="status">Curating the collection…</div> : catalogueError ? (
           <div className="catalogue-state" role="alert"><p>{catalogueError}</p><button className="catalogue-retry" onClick={() => void loadProducts()}>TRY AGAIN <ArrowRight size={14} /></button></div>
@@ -201,18 +213,18 @@ function Storefront() {
             })}
           </div>
         )}
-        <p className="collection-footnote">THE ROAR COUTURE COLLECTION</p>
+        <p className="collection-footnote">A CONSIDERED EDIT · ROAR COUTURE</p>
       </section>
 
       <section className="closing" id="contact" style={{ backgroundImage: `linear-gradient(rgba(26,24,21,.72), rgba(26,24,21,.8)), url(${africanDesign})` }}>
-        <p className="eyebrow light">YOUR STYLE. YOUR STORY.</p>
-        <h2>Make your<br /><em>presence felt.</em></h2>
-        <a className="closing-link" href={instagramUrl} target="_blank" rel="noreferrer"><Instagram size={17} /> CONNECT WITH ROAR COUTURE</a>
+        <p className="eyebrow light">A DIFFERENT WAY TO GET DRESSED</p>
+        <h2>Find your<br /><em>own signature.</em></h2>
+        <a className="closing-link" href={instagramUrl} target="_blank" rel="noreferrer"><Instagram size={17} /> FOLLOW ROAR COUTURE</a>
       </section>
 
       <footer className="footer">
         <a className="wordmark footer-mark" href="#home">ROAR<span> COUTURE</span><i>.</i></a>
-        <span>© {new Date().getFullYear()} ROAR COUTURE. ALL RIGHTS RESERVED.</span>
+        <span>AN INDEPENDENT FASHION POINT OF VIEW · © {new Date().getFullYear()} ROAR COUTURE</span>
         <a href={instagramUrl} target="_blank" rel="noreferrer">INSTAGRAM <ArrowRight size={12} /></a>
       </footer>
 
