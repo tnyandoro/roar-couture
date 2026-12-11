@@ -22,6 +22,13 @@ begin
   if to_regprocedure('public.expire_pending_store_orders()') is null then
     raise exception 'Missing expire_pending_store_orders()';
   end if;
+  if has_function_privilege('anon', 'public.expire_pending_store_orders()', 'EXECUTE')
+    or has_function_privilege('authenticated', 'public.expire_pending_store_orders()', 'EXECUTE') then
+    raise exception 'Only service_role may execute expire_pending_store_orders';
+  end if;
+  if not has_function_privilege('service_role', 'public.expire_pending_store_orders()', 'EXECUTE') then
+    raise exception 'service_role must execute expire_pending_store_orders';
+  end if;
   if has_function_privilege('anon', 'public.create_store_order(text,jsonb,jsonb)', 'EXECUTE') then
     raise exception 'anon must not execute create_store_order';
   end if;
@@ -32,8 +39,10 @@ begin
     raise exception 'service_role must execute create_store_order';
   end if;
   if has_table_privilege('anon', 'public.orders', 'SELECT')
-    or has_table_privilege('authenticated', 'public.orders', 'SELECT') then
-    raise exception 'orders must not be readable by anon or authenticated';
+    or has_table_privilege('authenticated', 'public.orders', 'SELECT')
+    or has_table_privilege('anon', 'public.order_items', 'SELECT')
+    or has_table_privilege('authenticated', 'public.order_items', 'SELECT') then
+    raise exception 'order tables must not be readable by anon or authenticated';
   end if;
   if not (
     select relrowsecurity from pg_class where oid = 'public.orders'::regclass
