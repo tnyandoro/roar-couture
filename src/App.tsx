@@ -14,6 +14,7 @@ type ProductVariant = {
   size: string
   sku: string | null
   stock_quantity: number
+  reserved_quantity: number
   is_active: boolean
 }
 type Product = {
@@ -63,7 +64,7 @@ function Storefront() {
       setSelectedSizes((current) => {
         const next = { ...current }
         catalogue.forEach((product) => {
-          const available = product.product_variants?.filter((variant) => variant.is_active && variant.stock_quantity > 0) || []
+          const available = product.product_variants?.filter((variant) => variant.is_active && variant.stock_quantity - variant.reserved_quantity > 0) || []
           if (!available.some((variant) => variant.id === next[product.id])) {
             next[product.id] = available[0]?.id || ''
           }
@@ -175,7 +176,7 @@ function Storefront() {
         ) : (
           <div className="look-grid">
             {products.map((product, index) => {
-              const availableVariants = product.product_variants?.filter((variant) => variant.is_active && variant.stock_quantity > 0) || []
+              const availableVariants = product.product_variants?.filter((variant) => variant.is_active && variant.stock_quantity - variant.reserved_quantity > 0) || []
               const selectedVariant = availableVariants.find((variant) => variant.id === selectedSizes[product.id])
               const image = product.images?.[0] || africanDesign
               return (
@@ -189,7 +190,7 @@ function Storefront() {
                     <label className="product-size-label">SIZE
                       <select value={selectedVariant?.id || ''} onChange={(event) => setSelectedSizes((current) => ({ ...current, [product.id]: event.target.value }))} disabled={!availableVariants.length} aria-label={`Choose size for ${product.name}`}>
                         {!availableVariants.length && <option value="">SOLD OUT</option>}
-                        {availableVariants.map((variant) => <option value={variant.id} key={variant.id}>{variant.size} · {variant.stock_quantity} available</option>)}
+                        {availableVariants.map((variant) => <option value={variant.id} key={variant.id}>{variant.size} · {variant.stock_quantity - variant.reserved_quantity} available</option>)}
                       </select>
                     </label>
                     <button className="add-to-bag product-add" onClick={() => addToBag(product)} disabled={!selectedVariant}>
