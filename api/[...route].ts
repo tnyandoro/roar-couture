@@ -59,7 +59,7 @@ async function requireAdmin(req: AdminRequest, res: Response, next: NextFunction
   next()
 }
 
-const productFields = 'id, slug, name, description, price_cents, currency, images, is_active, created_at, updated_at, product_variants(id, size, sku, stock_quantity, is_active)'
+const productFields = 'id, slug, name, description, price_cents, currency, images, is_active, created_at, updated_at, product_variants(id, size, sku, stock_quantity, reserved_quantity, is_active)'
 
 app.get(['/health', '/api/health'], (_req, res) => {
   res.json({ status: 'ok', service: 'roar-couture-api', databaseConfigured: Boolean(supabase) })
@@ -68,6 +68,13 @@ app.get(['/health', '/api/health'], (_req, res) => {
 app.get(['/products', '/api/products'], async (_req, res) => {
   if (!supabase) {
     res.status(503).json({ error: 'Product catalogue is not configured yet.' })
+    return
+  }
+
+  const { error: expiryError } = await supabase.rpc('expire_pending_store_orders')
+  if (expiryError) {
+    console.error('Expired order cleanup failed:', expiryError.message)
+    res.status(503).json({ error: 'Inventory availability is temporarily unavailable.' })
     return
   }
 
@@ -86,6 +93,94 @@ app.get(['/products', '/api/products'], async (_req, res) => {
 
   res.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300')
   res.json({ data })
+})
+
+app.post(['/orders', '/api/orders'], async (req, res) => {
+  if (process.env.ORDERS_ENABLED !== 'true') {
+    res.status(503).json({ error: 'Online ordering is not enabled yet.' })
+    return
+  }
+  if (!supabase) {
+    res.status(503).json({ error: 'Order processing is not configured yet.' })
+    return
+  }
+
+  const idempotencyKey = req.header('idempotency-key')?.trim()
+  const { customer, items } = req.body ?? {}
+  const fullName = typeof customer?.full_name === 'string' ? customer.full_name.trim() : ''
+  const email = typeof customer?.email === 'string' ? customer.email.trim().toLowerCase() : ''
+  const phone = typeof customer?.phone === 'string' ? customer.phone.trim() : ''
+  const address = customer?.shipping_address
+  const addressLine1 = typeof address?.address_line_1 === 'string' ? address.address_line_1.trim() : ''
+  const city = typeof address?.city === 'string' ? address.city.trim() : ''
+  const country = typeof address?.country === 'string' ? address.country.trim() : ''
+
+  if (!idempotencyKey || !/^[A-Za-z0-9._:-]{16,128}$/.test(idempotencyKey)) {
+    res.status(400).json({ error: 'A valid Idempotency-Key header is required.' })
+    return
+  }
+  if (fullName.length < 2 || fullName.length > 120
+    || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    || phone.length < 7 || phone.length > 32
+    || addressLine1.length < 3 || addressLine1.length > 180
+    || city.length < 2 || city.length > 100
+    || country.length < 2 || country.length > 100) {
+    res.status(400).json({ error: 'Provide valid name, email, phone and shipping address details.' })
+    return
+  }
+  if (!Array.isArray(items) || items.length < 1 || items.length > 30
+    || items.some((item: { variant_id?: unknown; quantity?: unknown }) =>
+      typeof item.variant_id !== 'string'
+      || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(item.variant_id)
+      || !Number.isSafeInteger(item.quantity) || Number(item.quantity) < 1 || Number(item.quantity) > 20)) {
+    res.status(400).json({ error: 'Choose valid product sizes and quantities before placing the order.' })
+    return
+  }
+
+  const { error: expiryError } = await supabase.rpc('expire_pending_store_orders')
+  if (expiryError) {
+    console.error('Expired order cleanup failed:', expiryError.message)
+    res.status(503).json({ error: 'Inventory availability is temporarily unavailable.' })
+    return
+  }
+
+  const { data, error } = await supabase.rpc('create_store_order', {
+    p_idempotency_key: idempotencyKey,
+    p_customer: {
+      full_name: fullName,
+      email,
+      phone,
+      shipping_address: {
+        address_line_1: addressLine1,
+        address_line_2: typeof address.address_line_2 === 'string' ? address.address_line_2.trim().slice(0, 180) : null,
+        city,
+        region: typeof address.region === 'string' ? address.region.trim().slice(0, 100) : null,
+        postal_code: typeof address.postal_code === 'string' ? address.postal_code.trim().slice(0, 24) : null,
+        country,
+      },
+    },
+    p_items: items.map((item: { variant_id: string; quantity: number }) => ({
+      variant_id: item.variant_id,
+      quantity: item.quantity,
+    })),
+  })
+
+  if (error) {
+    if (error.code === 'P0001') {
+      res.status(409).json({ error: error.message || 'A selected product is no longer available.' })
+      return
+    }
+    if (error.code === '22023' || error.code === '22003') {
+      res.status(400).json({ error: error.message || 'The order details are invalid.' })
+      return
+    }
+    console.error('Order creation failed:', error.code, error.message)
+    res.status(500).json({ error: 'Unable to create your order right now.' })
+    return
+  }
+
+  res.set('Cache-Control', 'no-store')
+  res.status(data?.created === false ? 200 : 201).json({ data })
 })
 
 app.get(['/admin/products', '/api/admin/products'], requireAdmin, async (_req, res) => {
