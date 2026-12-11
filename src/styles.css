@@ -378,3 +378,71 @@ body { background: var(--paper); }
   .brand-stack .header-social { padding: 1px 8px; }
   .nav { top: 88px; }
 }
+
+
+/* Centered logo above prominent navigation; social and bag share the action row */
+.site-header {
+  padding-bottom: 17px;
+}
+.header-main {
+  height: 88px;
+}
+.brand-logo {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: center;
+  align-self: center;
+  width: 62px;
+  height: 62px;
+}
+.header-actions {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.header-actions .header-social {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+  padding: 8px 0;
+  transition: color .2s ease;
+}
+.header-actions .header-social:hover { color: var(--accent); }
+.nav {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: clamp(24px, 4vw, 58px);
+  padding-top: 3px;
+}
+.nav a {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: .06em;
+}
+@media (max-width: 760px) {
+  .site-header { padding: 0 6% 12px; }
+  .header-main { height: 78px; }
+  .brand-logo { width: 54px; height: 54px; }
+  .header-actions { gap: 14px; }
+  .header-actions .header-social svg { width: 17px; height: 17px; }
+  .bag-button { gap: 5px; }
+  .nav {
+    display: flex;
+    position: static;
+    padding: 4px 0 2px;
+    margin: 0;
+    background: transparent;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    border: 0;
+    box-shadow: none;
+  }
+  .nav a { font-size: 15px; letter-spacing: .035em; }
+  .nav.nav-open { display: flex; }
+}
