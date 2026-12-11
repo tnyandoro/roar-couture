@@ -252,7 +252,7 @@ begin
   end loop;
   return v_expired_count;
 end;
-$;
+$$;
 
 revoke all on function public.expire_pending_store_orders() from public;
 revoke all on function public.expire_pending_store_orders() from anon;
