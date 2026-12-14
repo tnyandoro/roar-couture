@@ -1,0 +1,10 @@
+project_id = "roar-couture"
+
+[api]
+enabled = true
+
+[db]
+major_version = 15
+
+[db.seed]
+enabled = false
