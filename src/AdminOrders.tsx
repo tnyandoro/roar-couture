@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { type FormEvent, useCallback, useEffect, useState } from 'react'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { ArrowLeft, LogOut, RefreshCw, ShieldCheck } from 'lucide-react'
 import './admin-orders.css'
@@ -51,7 +51,6 @@ export default function AdminOrders() {
   const [filter, setFilter] = useState<Filter>('all')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [message, setMessage] = useState('')
 
   useEffect(() => {
     if (!supabase) return
@@ -82,7 +81,7 @@ export default function AdminOrders() {
 
   useEffect(() => { if (session) request() }, [session, request])
 
-  const signIn = async (event: React.FormEvent) => {
+  const signIn = async (event: FormEvent) => {
     event.preventDefault()
     if (!supabase) { setError('Admin sign-in is not configured.'); return }
     setError('')
@@ -118,7 +117,6 @@ export default function AdminOrders() {
       <div className="orders-notice"><ShieldCheck size={17}/><span>Read-only order view. Payment processing and order status changes are intentionally disabled until Linkwa is integrated and verified.</span></div>
       <nav className="orders-filters" aria-label="Filter orders">{filters.map((status) => <button key={status} className={filter === status ? 'selected' : ''} onClick={() => setFilter(status)}>{status === 'all' ? 'ALL ORDERS' : label(status).toUpperCase()}</button>)}</nav>
       {error && <div className="orders-error">{error}</div>}
-      {message && <div className="orders-message">{message}</div>}
       {loading && orders.length === 0 ? <div className="orders-empty">Loading orders…</div> : orders.length === 0 ? <div className="orders-empty"><h2>No orders to show.</h2><p>Orders will appear here once the server-side order flow is enabled.</p></div> :
         <section className="orders-list" aria-label="Orders">
           {orders.map((order) => <article className="orders-card" key={order.id}>
