@@ -43,3 +43,6 @@ The response contains order_id, order_number, status, currency, total_cents and 
 Expired pending reservations are released when a subsequent order is created. Product API responses include both physical stock and reserved stock; the storefront displays only the remaining available quantity.
 
 This foundation does not initiate Linkwa payments, mark orders paid, deduct physical stock, or enable checkout. Those transitions must be added only after Linkwa's current API and webhook contract has been verified. Checkout remains disabled.
+## Database regression tests
+
+The pgTAP suite at `supabase/tests/database/order_foundation.test.sql` covers server-calculated totals, inventory reservation, idempotent retries, oversell rejection, reservation expiry and the anonymous-role access boundary. Run it against a local Supabase database after applying the migrations with `supabase test db`. The test runs inside a transaction and rolls back its fixture records. Do not run the migration or tests against production as a substitute for a staging validation.
