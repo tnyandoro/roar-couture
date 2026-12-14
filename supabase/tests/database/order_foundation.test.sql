@@ -2,7 +2,8 @@
 -- Run with: supabase test db
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(9);
+set local search_path = public, extensions;
+select plan(11);
 
 insert into public.products (id, slug, name, price_cents, currency, images, is_active)
 values ('10000000-0000-4000-8000-000000000001', 'pgtap-order-fixture', 'Order test garment', 2500, 'USD', array['https://example.test/garment.jpg'], true);
@@ -17,6 +18,8 @@ select public.create_pending_order(
   '30000000-0000-4000-8000-000000000001'::uuid
 ) as result;
 
+select ok(not has_table_privilege('anon', 'public.orders', 'select'), 'anonymous users cannot read order records');
+select ok(not has_function_privilege('anon', 'public.create_pending_order(text,text,text,jsonb,jsonb,uuid)', 'execute'), 'anonymous users cannot create orders through the database RPC');
 select is((select (result->>'created')::boolean from order_test_result), true, 'first request creates a new order');
 select is((select result->>'currency' from order_test_result), 'USD', 'order currency is taken from the product');
 select is((select (result->>'total_cents')::bigint from order_test_result), 5000::bigint, 'total is calculated from the database price and quantity');
