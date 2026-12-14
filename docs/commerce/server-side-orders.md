@@ -46,6 +46,8 @@ The scheduler migration enables the `pg_cron` extension if needed, grants the do
 
 Product API responses include both physical stock and reserved stock; the storefront displays only the remaining available quantity.
 
+Admin product edits are also checked against outstanding reservations. A size with reserved units cannot be removed, deactivated, or reduced below its reserved quantity. Migration `202612140003_protect_reserved_inventory.sql` adds a database constraint (`stock_quantity >= reserved_quantity`) so concurrent order reservations and catalogue edits cannot violate that invariant. Apply this migration before relying on the protection in production.
+
 This foundation does not initiate Linkwa payments, mark orders paid, deduct physical stock, or enable checkout. Those transitions must be added only after Linkwa's current API and webhook contract has been verified. Checkout remains disabled.
 
 ## Database regression tests
