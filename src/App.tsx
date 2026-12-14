@@ -15,6 +15,7 @@ type ProductVariant = {
   size: string
   sku: string | null
   stock_quantity: number
+  reserved_quantity: number
   is_active: boolean
 }
 type Collection = { id: string; slug: string; name: string; description: string | null; image_url: string | null; sort_order: number }
@@ -32,6 +33,10 @@ type Product = {
   product_variants: ProductVariant[]
 }
 type CartItem = { productId: string; variantId: string; quantity: number }
+
+function availableStock(variant: ProductVariant) {
+  return Math.max(0, variant.stock_quantity - variant.reserved_quantity)
+}
 
 function formatPrice(priceCents: number, currency: Product['currency']) {
   return new Intl.NumberFormat('en-ZA', { style: 'currency', currency }).format(priceCents / 100)
@@ -81,13 +86,13 @@ function Storefront() {
       setCartItems((current) => current.flatMap((item) => {
         const product = catalogue.find((entry) => entry.id === item.productId)
         const variant = product?.product_variants?.find((entry) => entry.id === item.variantId)
-        if (!product?.is_active || !variant?.is_active || variant.stock_quantity <= 0) return []
-        return [{ ...item, quantity: Math.min(item.quantity, variant.stock_quantity) }]
+        if (!product?.is_active || !variant?.is_active || availableStock(variant) <= 0) return []
+        return [{ ...item, quantity: Math.min(item.quantity, availableStock(variant)) }]
       }))
       setSelectedSizes((current) => {
         const next = { ...current }
         catalogue.forEach((product) => {
-          const available = product.product_variants?.filter((variant) => variant.is_active && variant.stock_quantity > 0) || []
+          const available = product.product_variants?.filter((variant) => variant.is_active && availableStock(variant) > 0) || []
           if (!available.some((variant) => variant.id === next[product.id])) {
             next[product.id] = available[0]?.id || ''
           }
@@ -117,14 +122,14 @@ function Storefront() {
   const addToBag = (product: Product) => {
     const variantId = selectedSizes[product.id]
     const variant = product.product_variants?.find((entry) => entry.id === variantId && entry.is_active)
-    if (!variant || variant.stock_quantity <= 0) return
+    if (!variant || availableStock(variant) <= 0) return
     setCartItems((items) => {
       const existing = items.find((item) => item.productId === product.id && item.variantId === variantId)
       const currentQuantity = existing?.quantity || 0
-      if (currentQuantity >= variant.stock_quantity) return items
+      if (currentQuantity >= availableStock(variant)) return items
       return existing
         ? items.map((item) => item.productId === product.id && item.variantId === variantId
-          ? { ...item, quantity: Math.min(item.quantity + 1, variant.stock_quantity) } : item)
+          ? { ...item, quantity: Math.min(item.quantity + 1, availableStock(variant)) } : item)
         : [...items, { productId: product.id, variantId, quantity: 1 }]
     })
     setCartOpen(true)
@@ -139,7 +144,7 @@ function Storefront() {
     }
     setCartItems((items) => items
       .map((item) => item.productId === productId && item.variantId === variantId
-        ? { ...item, quantity: Math.min(variant.stock_quantity, Math.max(0, item.quantity + amount)) } : item)
+        ? { ...item, quantity: Math.min(availableStock(variant), Math.max(0, item.quantity + amount)) } : item)
       .filter((item) => item.quantity > 0))
   }
 
@@ -303,7 +308,7 @@ function Storefront() {
         ) : (
           <div className="look-grid">
             {visibleProducts.map((product, index) => {
-              const availableVariants = product.product_variants?.filter((variant) => variant.is_active && variant.stock_quantity > 0) || []
+              const availableVariants = product.product_variants?.filter((variant) => variant.is_active && availableStock(variant) > 0) || []
               const selectedVariant = availableVariants.find((variant) => variant.id === selectedSizes[product.id])
               const image = product.images?.[0] || africanDesign
               return (
@@ -317,7 +322,7 @@ function Storefront() {
                     <label className="product-size-label">SIZE
                       <select value={selectedVariant?.id || ''} onChange={(event) => setSelectedSizes((current) => ({ ...current, [product.id]: event.target.value }))} disabled={!availableVariants.length} aria-label={`Choose size for ${product.name}`}>
                         {!availableVariants.length && <option value="">SOLD OUT</option>}
-                        {availableVariants.map((variant) => <option value={variant.id} key={variant.id}>{variant.size} · {variant.stock_quantity} available</option>)}
+                        {availableVariants.map((variant) => <option value={variant.id} key={variant.id}>{variant.size} · {availableStock(variant)} available</option>)}
                       </select>
                     </label>
                     <button className="add-to-bag product-add" onClick={() => addToBag(product)} disabled={!selectedVariant}>
@@ -408,11 +413,11 @@ function Storefront() {
                       <h3>{item.product.name}</h3>
                       <p className="cart-price-note">Size: {item.variant.size}</p>
                       <p className="cart-price-note">{formatPrice(item.product.price_cents, item.product.currency)}</p>
-                      <p className="cart-price-note">{Math.max(0, item.variant.stock_quantity - item.quantity)} remaining in stock</p>
+                      <p className="cart-price-note">{Math.max(0, availableStock(item.variant) - item.quantity)} remaining in stock</p>
                       <div className="quantity-control">
                         <button onClick={() => changeQuantity(item.productId, item.variantId, -1)} aria-label={`Decrease ${item.product.name} quantity`}><Minus size={12} /></button>
                         <span>{item.quantity}</span>
-                        <button onClick={() => changeQuantity(item.productId, item.variantId, 1)} aria-label={`Increase ${item.product.name} quantity`} disabled={item.quantity >= item.variant.stock_quantity}><Plus size={12} /></button>
+                        <button onClick={() => changeQuantity(item.productId, item.variantId, 1)} aria-label={`Increase ${item.product.name} quantity`} disabled={item.quantity >= availableStock(item.variant)}><Plus size={12} /></button>
                       </div>
                     </div>
                     <button className="remove-item" onClick={() => removeFromBag(item.productId, item.variantId)} aria-label={`Remove ${item.product.name}`}><Trash2 size={15} /></button>
