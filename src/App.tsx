@@ -67,9 +67,14 @@ function Storefront() {
       ])
       const body = await response.json().catch(() => ({})) as { data?: Product[]; error?: string }
       const collectionBody = await collectionResponse.json().catch(() => ({})) as { data?: Collection[]; error?: string }
-      if (!response.ok) throw new Error(body.error || 'The collection could not be loaded.')
+      // Keep collection navigation available even if the product endpoint fails.
+      if (collectionResponse.ok) {
+        setCollections(Array.isArray(collectionBody.data) ? collectionBody.data : [])
+      } else {
+        setCollections([])
+      }
+      if (!response.ok) throw new Error(body.error || 'The product catalogue could not be loaded.')
       if (!collectionResponse.ok) throw new Error(collectionBody.error || 'Collections could not be loaded.')
-      setCollections(Array.isArray(collectionBody.data) ? collectionBody.data : [])
       const catalogue = Array.isArray(body.data) ? body.data : []
       setProducts(catalogue)
       setSelectedSizes((current) => {
@@ -254,7 +259,7 @@ function Storefront() {
           <div><p className="eyebrow">CURATED BY ROAR COUTURE</p><h2>The collection<br /><em>starts here.</em></h2></div>
           <p className="collection-note">A focused edit of pieces chosen for their character,<br />versatility and unmistakable point of view.</p>
         </div>
-        {!loading && !catalogueError && collections.length > 0 && (
+        {!loading && collections.length > 0 && (
           <div className="collection-category-grid" aria-label="Explore ROAR COUTURE collections">
             {collections.map((collection, index) => (
               <button
@@ -271,7 +276,7 @@ function Storefront() {
             ))}
           </div>
         )}
-        {!loading && !catalogueError && collections.length > 0 && <div className="collection-filter" role="group" aria-label="Browse collections">
+        {!loading && collections.length > 0 && <div className="collection-filter" role="group" aria-label="Browse collections">
           <button className={selectedCollection === 'all' ? 'collection-filter-button is-selected' : 'collection-filter-button'} onClick={() => setSelectedCollection('all')}>ALL PIECES</button>
           {collections.map((collection) => <button key={collection.id} className={selectedCollection === collection.slug ? 'collection-filter-button is-selected' : 'collection-filter-button'} onClick={() => setSelectedCollection(collection.slug)}>{collection.name.toUpperCase()}</button>)}
         </div>}
