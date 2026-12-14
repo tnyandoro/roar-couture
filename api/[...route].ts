@@ -59,7 +59,7 @@ async function requireAdmin(req: AdminRequest, res: Response, next: NextFunction
   next()
 }
 
-const productFields = 'id, slug, name, description, price_cents, currency, images, is_active, collection_id, created_at, updated_at, collections(id, slug, name), product_variants(id, size, sku, stock_quantity, is_active)'
+const productFields = 'id, slug, name, description, price_cents, currency, images, is_active, collection_id, created_at, updated_at, collections(id, slug, name), product_variants(id, size, sku, stock_quantity, reserved_quantity, is_active)'
 
 app.get(['/health', '/api/health'], (_req, res) => {
   res.json({ status: 'ok', service: 'roar-couture-api', databaseConfigured: Boolean(supabase) })
