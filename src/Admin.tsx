@@ -42,6 +42,7 @@ function Admin() {
   const [libraryImages, setLibraryImages] = useState<LibraryImage[]>([])
   const [libraryLoading, setLibraryLoading] = useState(false)
   const [catalogueEdits, setCatalogueEdits] = useState<Record<string, CatalogueEdit>>({})
+  const [catalogueVariants, setCatalogueVariants] = useState<Record<string, DraftVariant[]>>({})
   const [imageChecks, setImageChecks] = useState<Record<string, 'loaded' | 'failed'>>({})
   const [savingDraftId, setSavingDraftId] = useState<string | null>(null)
   const [variants, setVariants] = useState<DraftVariant[]>([blankVariant()])
@@ -102,6 +103,23 @@ function Admin() {
       return next
     })
   }, [products])
+
+  useEffect(() => {
+    setCatalogueVariants((current) => {
+      const next = { ...current }
+      products.filter((product) => product.images?.some((url) => url.includes('/catalogue/'))).forEach((product) => {
+        if (!next[product.id]) next[product.id] = product.product_variants?.length
+          ? product.product_variants.map((variant) => ({
+              size: variant.size,
+              sku: variant.sku || '',
+              stock: String(variant.stock_quantity),
+            }))
+          : [blankVariant()]
+      })
+      return next
+    })
+  }, [products])
+
   const resetForm = () => {
     setEditing(null); setName(''); setSlug(''); setDescription(''); setPrice('')
     setCurrency('USD'); setImages([]); setVariants([blankVariant()]); setActive(false); setCollectionId('')
@@ -197,10 +215,31 @@ function Admin() {
       return
     }
     setSavingDraftId(product.id); setError(''); setMessage('')
+    const sizeRows = (catalogueVariants[product.id] || [])
+      .filter((variant) => variant.size.trim())
+      .map((variant) => ({
+        size: variant.size.trim(),
+        sku: variant.sku.trim() || null,
+        stock_quantity: Number(variant.stock),
+        is_active: true,
+      }))
+    if (sizeRows.some((variant) => !Number.isSafeInteger(variant.stock_quantity) || variant.stock_quantity < 0)) {
+      setError('Stock quantities must be whole numbers of zero or more.')
+      return
+    }
+    if (new Set(sizeRows.map((variant) => variant.size.toLowerCase())).size !== sizeRows.length) {
+      setError('Each size must be unique for a garment.')
+      return
+    }
     try {
       await request('/admin/products/' + product.id, {
         method: 'PATCH',
-        body: JSON.stringify({ name: draft.name.trim(), slug: draft.slug.trim(), description: draft.description.trim() || null, price_cents: priceCents, currency: draft.currency, collection_id: draft.collection_id || null, is_active: false }),
+        body: JSON.stringify({
+          name: draft.name.trim(), slug: draft.slug.trim(), description: draft.description.trim() || null,
+          price_cents: priceCents, currency: draft.currency, collection_id: draft.collection_id || null,
+          is_active: false,
+          ...(sizeRows.length ? { variants: sizeRows } : {}),
+        }),
       })
       await loadProducts()
       setMessage('Saved catalogue details for ' + draft.name.trim() + '. The product remains unpublished.')
@@ -322,7 +361,17 @@ function Admin() {
                 <label>Currency<select value={draft.currency} onChange={(event) => updateCatalogueEdit(product.id, "currency", event.target.value as "USD" | "ZAR")}><option value="USD">USD</option><option value="ZAR">ZAR</option></select></label>
                 <label>Collection<select value={draft.collection_id} onChange={(event) => updateCatalogueEdit(product.id, "collection_id", event.target.value)}><option value="">Unassigned</option>{collections.map((collection) => <option key={collection.id} value={collection.id}>{collection.name}</option>)}</select></label>
                 <label className="admin-catalogue-description">Description<textarea rows={2} value={draft.description} placeholder="Add confirmed fabric, fit and design details…" onChange={(event) => updateCatalogueEdit(product.id, "description", event.target.value)} /></label>
-              </div><div className="admin-catalogue-footer"><span className="admin-status">UNPUBLISHED · {product.product_variants?.length || 0} SIZES SET</span><button type="button" className="admin-primary" disabled={busy || savingDraftId !== null || !draft.name.trim() || !draft.price || Number(draft.price) <= 0} onClick={() => saveCatalogueDraft(product)}><Save size={14}/>{savingDraftId === product.id ? "SAVING…" : "SAVE DETAILS"}</button><button type="button" className="admin-quiet" onClick={() => editProduct(product)}><Pencil size={14}/> FULL EDITOR</button></div></div>
+              </div>
+              <div className="admin-catalogue-inventory">
+                <div className="admin-catalogue-inventory-heading"><strong>Sizes & stock</strong><button type="button" className="admin-quiet" onClick={() => setCatalogueVariants((current) => ({ ...current, [product.id]: [...(current[product.id] || [blankVariant()]), blankVariant()] }))}><Plus size={13}/> ADD SIZE</button></div>
+                {(catalogueVariants[product.id] || [blankVariant()]).map((variant, index) => <div className="admin-catalogue-size-row" key={index}>
+                  <input aria-label={`Size ${index + 1} for ${product.name}`} value={variant.size} placeholder="Size (e.g. S, M, 10)" onChange={(event) => setCatalogueVariants((current) => ({ ...current, [product.id]: (current[product.id] || [blankVariant()]).map((item, i) => i === index ? { ...item, size: event.target.value } : item) }))} />
+                  <input aria-label={`SKU ${index + 1} for ${product.name}`} value={variant.sku} placeholder="SKU (optional)" onChange={(event) => setCatalogueVariants((current) => ({ ...current, [product.id]: (current[product.id] || [blankVariant()]).map((item, i) => i === index ? { ...item, sku: event.target.value } : item) }))} />
+                  <input aria-label={`Stock quantity for size ${index + 1} of ${product.name}`} type="number" min="0" step="1" value={variant.stock} onChange={(event) => setCatalogueVariants((current) => ({ ...current, [product.id]: (current[product.id] || [blankVariant()]).map((item, i) => i === index ? { ...item, stock: event.target.value } : item) }))} />
+                  <button type="button" className="admin-remove" aria-label={`Remove size ${index + 1}`} onClick={() => setCatalogueVariants((current) => ({ ...current, [product.id]: (current[product.id] || []).filter((_, i) => i !== index) }))}><Trash2 size={14}/></button>
+                </div>)}
+              </div>
+              <div className="admin-catalogue-footer"><span className="admin-status">UNPUBLISHED · {(catalogueVariants[product.id] || []).filter((variant) => variant.size.trim()).length} SIZES ENTERED</span><button type="button" className="admin-primary" disabled={busy || savingDraftId !== null || !draft.name.trim() || !draft.price || Number(draft.price) <= 0} onClick={() => saveCatalogueDraft(product)}><Save size={14}/>{savingDraftId === product.id ? "SAVING…" : "SAVE DETAILS"}</button><button type="button" className="admin-quiet" onClick={() => editProduct(product)}><Pencil size={14}/> FULL EDITOR</button></div></div>
             </article>
           })}
         </div>
