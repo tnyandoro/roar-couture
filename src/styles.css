@@ -606,3 +606,115 @@ body { background: var(--paper); }
     text-align: center;
   }
 }
+
+
+/* Selva-inspired ROAR COUTURE footer system */
+.brand-promises {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px;
+  padding: 34px 9.1%;
+  background: #344a42;
+  color: #f5f1e8;
+}
+.promise-item { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.promise-item > svg { flex: 0 0 auto; color: #d1b477; }
+.promise-item h3, .footer-column h3, .footer-brand h3 {
+  margin: 0 0 9px;
+  color: #d4b477;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .2em;
+}
+.promise-item p { margin: 0; color: rgba(248,246,239,.78); font-size: 11px; line-height: 1.7; }
+.footer {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  min-height: 0;
+  padding: 82px 9.1% 0;
+  background:
+    radial-gradient(ellipse at 8% 72%, rgba(70,103,85,.22), transparent 28%),
+    radial-gradient(ellipse at 92% 18%, rgba(73,105,87,.17), transparent 30%),
+    linear-gradient(115deg, #172d26 0%, #10231e 52%, #172b24 100%);
+  color: #e9e8df;
+}
+.footer::before, .footer::after {
+  position: absolute;
+  z-index: 0;
+  width: 420px;
+  height: 560px;
+  border: 1px solid rgba(184,194,166,.055);
+  border-radius: 100% 0 100% 0;
+  content: '';
+  pointer-events: none;
+  transform: rotate(32deg);
+}
+.footer::before { left: -245px; bottom: -285px; box-shadow: 34px -28px 0 -1px rgba(0,0,0,0), 68px -56px 0 -1px rgba(0,0,0,0); }
+.footer::after { right: -280px; top: -260px; transform: rotate(210deg); }
+.footer-inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1.45fr 1fr 1fr 1fr;
+  gap: clamp(28px, 5vw, 78px);
+  max-width: 1440px;
+  margin: 0 auto;
+  padding-bottom: 70px;
+}
+.footer-brand { max-width: 290px; }
+.footer-logo {
+  display: flex;
+  width: 150px;
+  height: 108px;
+  align-items: center;
+  justify-content: center;
+  padding: 5px;
+  background: #f8f7f3;
+}
+.footer-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.footer-kicker { margin: 8px 0 34px; color: #d4b477; font-size: 9px; letter-spacing: .23em; text-align: center; }
+.footer-brand h3 { margin-bottom: 13px; }
+.footer-brand > p:not(.footer-kicker) { margin: 0 0 18px; color: rgba(239,239,230,.75); font-size: 12px; line-height: 1.9; }
+.footer-contact { display: inline-flex; align-items: center; gap: 8px; color: #f1e9d8; font-size: 9px; font-weight: 600; letter-spacing: .13em; }
+.footer-column { display: flex; flex-direction: column; align-items: flex-start; gap: 15px; }
+.footer-column h3 { margin: 5px 0 5px; }
+.footer-column a { display: inline-flex; align-items: center; gap: 7px; color: rgba(245,244,235,.88); font-size: 12px; transition: color .2s ease; }
+.footer-column a:hover, .footer-contact:hover { color: #d4b477; }
+.footer-column p { max-width: 220px; margin: 4px 0 0; color: rgba(239,239,230,.68); font-size: 11px; line-height: 1.9; }
+.footer-bottom {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 23px 0 25px;
+  border-top: 1px solid rgba(235,232,219,.17);
+  color: rgba(238,236,226,.62);
+  font-size: 8px;
+  letter-spacing: .14em;
+}
+.footer-bottom a { color: #d4b477; }
+@media (max-width: 1000px) {
+  .brand-promises { padding-left: 6%; padding-right: 6%; gap: 22px; }
+  .footer { padding-left: 7%; padding-right: 7%; }
+  .footer-inner { grid-template-columns: 1.2fr 1fr 1fr; }
+  .footer-column:last-child { grid-column: 2 / 4; }
+}
+@media (max-width: 680px) {
+  .brand-promises { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 25px 18px; padding: 30px 7%; }
+  .promise-item { align-items: flex-start; gap: 11px; }
+  .promise-item > svg { width: 19px; height: 19px; }
+  .promise-item h3 { font-size: 8px; line-height: 1.5; }
+  .promise-item p { font-size: 10px; }
+  .footer { padding: 55px 7% 0; }
+  .footer-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 42px 24px; padding-bottom: 48px; }
+  .footer-brand { grid-column: 1 / -1; max-width: 100%; }
+  .footer-brand .footer-logo { margin: 0 auto; }
+  .footer-kicker { margin-bottom: 24px; }
+  .footer-column:last-child { grid-column: auto; }
+  .footer-column { gap: 13px; }
+  .footer-column h3 { font-size: 9px; }
+  .footer-column a { font-size: 11px; }
+  .footer-bottom { flex-direction: column; align-items: center; text-align: center; gap: 12px; padding: 20px 0 23px; font-size: 7px; }
+}
