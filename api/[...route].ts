@@ -236,6 +236,29 @@ app.delete(['/admin/products/:id', '/api/admin/products/:id'], requireAdmin, asy
   res.status(204).end()
 })
 
+app.get(['/admin/product-images', '/api/admin/product-images'], requireAdmin, async (_req, res) => {
+  const { data, error } = await supabase!.storage.from('product-images').list('catalogue', {
+    limit: 100,
+    offset: 0,
+    sortBy: { column: 'name', order: 'asc' },
+  })
+  if (error) {
+    console.error('Product image library query failed:', error.message)
+    res.status(500).json({ error: 'Unable to load the product image library.' })
+    return
+  }
+
+  const images = (data || [])
+    .filter((file) => Boolean(file.id))
+    .map((file) => {
+      const path = `catalogue/${file.name}`
+      const { data: publicUrl } = supabase!.storage.from('product-images').getPublicUrl(path)
+      return { name: file.name, path, url: publicUrl.publicUrl }
+    })
+  res.set('Cache-Control', 'no-store')
+  res.json({ data: images })
+})
+
 app.post(['/admin/product-images', '/api/admin/product-images'], requireAdmin, async (req, res) => {
   const { filename, content_type, content_base64 } = req.body ?? {}
   const allowedTypes: Record<string, string> = {

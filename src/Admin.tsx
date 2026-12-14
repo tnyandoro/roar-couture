@@ -1,6 +1,6 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import { ArrowLeft, ImagePlus, LogOut, PackagePlus, Pencil, Plus, Save, ShieldCheck, Trash2, X } from 'lucide-react'
+import { ArrowLeft, ImagePlus, Images, LogOut, PackagePlus, Pencil, Plus, Save, ShieldCheck, Trash2, X } from 'lucide-react'
 import './admin.css'
 
 type Variant = { id?: string; size: string; sku: string | null; stock_quantity: number; is_active: boolean }
@@ -10,6 +10,7 @@ type Product = {
   currency: 'USD' | 'ZAR'; images: string[]; is_active: boolean; collection_id: string | null; collections?: Collection | null; product_variants: Variant[]
 }
 type DraftVariant = { size: string; sku: string; stock: string }
+type LibraryImage = { name: string; path: string; url: string }
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
@@ -33,6 +34,9 @@ function Admin() {
   const [price, setPrice] = useState('')
   const [currency, setCurrency] = useState<'USD' | 'ZAR'>('USD')
   const [images, setImages] = useState<string[]>([])
+  const [showImageLibrary, setShowImageLibrary] = useState(false)
+  const [libraryImages, setLibraryImages] = useState<LibraryImage[]>([])
+  const [libraryLoading, setLibraryLoading] = useState(false)
   const [variants, setVariants] = useState<DraftVariant[]>([blankVariant()])
   const [active, setActive] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -114,6 +118,24 @@ function Admin() {
     finally { setBusy(false) }
   }
 
+  const toggleImageLibrary = async () => {
+    if (showImageLibrary) { setShowImageLibrary(false); return }
+    setShowImageLibrary(true)
+    if (libraryImages.length) return
+    setLibraryLoading(true); setError('')
+    try {
+      const result = await request('/admin/product-images') as { data: LibraryImage[] }
+      setLibraryImages(result.data || [])
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not load the image library.')
+    } finally { setLibraryLoading(false) }
+  }
+
+  const addLibraryImage = (image: LibraryImage) => {
+    setImages((current) => current.includes(image.url) ? current : [...current, image.url])
+    setMessage('Image added to this product. Save the product to keep the change.')
+  }
+
   const saveProduct = async (event: FormEvent) => {
     event.preventDefault(); setBusy(true); setError(''); setMessage('')
     try {
@@ -185,8 +207,17 @@ function Admin() {
             <label>Currency<select value={currency} onChange={(event) => setCurrency(event.target.value as 'USD' | 'ZAR')}><option value="USD">USD · US Dollar</option><option value="ZAR">ZAR · South African Rand</option></select></label>
           </div>
           <label className="admin-wide-label">Description<textarea rows={3} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Describe the fabric, fit and details…" /></label>
-          <div className="admin-subheading"><h3>Product imagery</h3><label className="admin-upload"><ImagePlus size={16}/> ADD IMAGES<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple onChange={(event) => uploadImages(event.target.files)} /></label></div>
-          {images.length > 0 ? <div className="admin-image-list">{images.map((url, index) => <div key={url}><img src={url} alt={`Product image ${index + 1}`}/><button type="button" onClick={() => setImages((current) => current.filter((item) => item !== url))} aria-label="Remove image"><X size={14}/></button></div>)}</div> : <p className="admin-muted">No product images uploaded yet.</p>}
+          <div className="admin-subheading"><h3>Product imagery</h3><div className="admin-image-actions"><button type="button" className="admin-quiet" onClick={toggleImageLibrary}><Images size={15}/>{showImageLibrary ? 'HIDE IMAGE LIBRARY' : 'BROWSE IMAGE LIBRARY'}</button><label className="admin-upload"><ImagePlus size={16}/> UPLOAD NEW<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple onChange={(event) => uploadImages(event.target.files)} /></label></div></div>
+          {showImageLibrary && <div className="admin-library">
+            <p className="admin-muted">Choose an image already stored in the ROAR COUTURE library. Selected images are attached when you save this product.</p>
+            {libraryLoading ? <p className="admin-muted">Loading image library…</p> : libraryImages.length ? <div className="admin-library-grid">{libraryImages.map((image) => {
+              const selected = images.includes(image.url)
+              return <button type="button" className={selected ? 'admin-library-image is-selected' : 'admin-library-image'} key={image.path} onClick={() => addLibraryImage(image)} aria-pressed={selected} title={selected ? 'Already attached' : 'Add image to product'}>
+                <img src={image.url} alt={image.name}/><span>{selected ? 'ADDED' : 'ADD IMAGE'}</span><small>{image.name}</small>
+              </button>
+            })}</div> : <p className="admin-muted">No existing images found in the catalogue folder.</p>}
+          </div>}
+          {images.length > 0 ? <div className="admin-image-list">{images.map((url, index) => <div key={url}><img src={url} alt={`Product image ${index + 1}`}/><button type="button" onClick={() => setImages((current) => current.filter((item) => item !== url))} aria-label="Remove image"><X size={14}/></button></div>)}</div> : <p className="admin-muted">No product images attached yet.</p>}
           <div className="admin-subheading"><h3>Sizes & inventory</h3><button type="button" className="admin-quiet" onClick={() => setVariants((current) => [...current, blankVariant()])}><Plus size={15}/> ADD SIZE</button></div>
           <div className="admin-variant-head"><span>SIZE</span><span>SKU (OPTIONAL)</span><span>STOCK QTY</span><span /></div>
           {variants.map((variant, index) => <div className="admin-variant-row" key={index}>
