@@ -59,7 +59,7 @@ async function requireAdmin(req: AdminRequest, res: Response, next: NextFunction
   next()
 }
 
-const productFields = 'id, slug, name, description, price_cents, currency, images, is_active, collection_id, created_at, updated_at, collections(id, slug, name), product_variants(id, size, sku, stock_quantity, is_active)'
+const productFields = 'id, slug, name, description, price_cents, currency, images, is_active, collection_id, created_at, updated_at, collections(id, slug, name), product_variants(id, size, sku, stock_quantity, reserved_quantity, is_active)'
 
 app.get(['/health', '/api/health'], (_req, res) => {
   res.json({ status: 'ok', service: 'roar-couture-api', databaseConfigured: Boolean(supabase) })
@@ -94,6 +94,67 @@ app.get(['/products', '/api/products'], async (req, res) => {
 
   res.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300')
   res.json({ data })
+})
+
+app.post(['/orders', '/api/orders'], async (req, res) => {
+  if (process.env.ORDERS_ENABLED !== 'true') {
+    res.status(503).json({ error: 'Online ordering is not available yet.' })
+    return
+  }
+
+  if (!supabase) {
+    res.status(503).json({ error: 'Order service is not configured.' })
+    return
+  }
+
+  const idempotencyKey = req.header('idempotency-key') || ''
+  const { customer_name, customer_email, customer_phone, shipping_address = {}, items } = req.body ?? {}
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
+  if (!uuidPattern.test(idempotencyKey)
+    || typeof customer_name !== 'string' || customer_name.trim().length < 2 || customer_name.trim().length > 120
+    || typeof customer_email !== 'string' || customer_email.length > 254
+    || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer_email.trim())
+    || typeof customer_phone !== 'string' || customer_phone.trim().length < 5 || customer_phone.trim().length > 30
+    || !shipping_address || typeof shipping_address !== 'object' || Array.isArray(shipping_address)
+    || !Array.isArray(items) || items.length < 1 || items.length > 20
+    || items.some((item: { variant_id?: unknown; quantity?: unknown }) =>
+      typeof item.variant_id !== 'string' || !uuidPattern.test(item.variant_id)
+      || !Number.isSafeInteger(item.quantity) || Number(item.quantity) < 1 || Number(item.quantity) > 10)
+    || new Set(items.map((item: { variant_id: string }) => item.variant_id)).size !== items.length) {
+    res.status(400).json({ error: 'Provide valid contact details, an idempotency key and 1–20 unique product sizes.' })
+    return
+  }
+
+  const { data, error } = await supabase.rpc('create_pending_order', {
+    p_customer_name: customer_name.trim(),
+    p_customer_email: customer_email.trim().toLowerCase(),
+    p_customer_phone: customer_phone.trim(),
+    p_shipping_address: shipping_address,
+    p_items: items.map((item: { variant_id: string; quantity: number }) => ({
+      variant_id: item.variant_id,
+      quantity: item.quantity,
+    })),
+    p_idempotency_key: idempotencyKey,
+  })
+
+  if (error || !data) {
+    const message = error?.message || ''
+    console.error('Order creation failed:', error?.code, message)
+    const unavailable = /stock|available|size/i.test(message)
+    const invalid = /invalid|different currencies|quantity|idempotency|details/i.test(message)
+    res.status(unavailable ? 409 : invalid ? 400 : 500).json({
+      error: unavailable
+        ? 'One or more selected sizes are no longer available. Please refresh your bag.'
+        : invalid
+          ? 'The order details could not be validated.'
+          : 'Unable to create the order right now.',
+    })
+    return
+  }
+
+  const order = data as { created?: boolean }
+  res.status(order.created ? 201 : 200).json({ data: order })
 })
 
 app.get(['/admin/products', '/api/admin/products'], requireAdmin, async (_req, res) => {
