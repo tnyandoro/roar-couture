@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "node ./node_modules/typescript/bin/tsc -b && node ./node_modules/typescript/bin/tsc --project tsconfig.api.json && node ./node_modules/vite/bin/vite.js build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "upload:product-images": "node scripts/upload-product-images.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^4.3.4",
