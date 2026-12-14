@@ -69,10 +69,10 @@ select throws_ok($q$select public.record_linkwa_checkout_session(((select result
 select throws_ok($q$select public.record_linkwa_checkout_session(((select result->>'attempt_id' from attempt_result)::uuid), 'LINKWA-LINK-03', 'http://linkwa.com/pay/test03')$q$, '22023', 'A valid Linkwa payment-link ID and HTTPS checkout URL are required.', 'non-HTTPS checkout URLs are rejected');
 
 select throws_ok(
-  $select public.create_linkwa_payment_attempt(
+  $sql$select public.create_linkwa_payment_attempt(
     '43000000-0000-4000-8000-000000000001',
     '43000000-0000-4000-8000-000000000022'
-  )$,
+  )$sql$,
   '23505', 'A payment attempt is already in progress.',
   'a second pending attempt for the same order is rejected'
 );
