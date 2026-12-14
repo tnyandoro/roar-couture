@@ -39,6 +39,11 @@ function availableStock(variant: ProductVariant) {
   return Math.max(0, variant.stock_quantity - variant.reserved_quantity)
 }
 
+function displayProductName(product: Product) {
+  const draftNumber = product.slug.match(/^catalogue-draft-(\\d+)/i)?.[1]
+  return draftNumber ? `Look ${draftNumber}` : product.name
+}
+
 function formatPrice(priceCents: number, currency: Product['currency']) {
   return new Intl.NumberFormat('en-ZA', { style: 'currency', currency }).format(priceCents / 100)
 }
@@ -317,7 +322,7 @@ function Storefront() {
                   <img src={image} alt={product.name} loading={index < 4 ? 'eager' : 'lazy'} />
                   <div className="product-card-info">
                     <p className="product-brand">ROAR COUTURE <span>· {product.collections?.name || 'THE EDIT'}</span></p>
-                    <h3>{product.name.replace(/^Catalogue draft\s+\d+\s*[—-]\s*/i, '').replace(/\.(jpe?g|png|webp|avif)$/i, '').replace(/[_-]+/g, ' ')}</h3>
+                    <h3>{displayProductName(product)}</h3>
                     <p className="product-price">{formatPrice(product.price_cents, product.currency)}</p>
                     {product.description && <p className="product-description">{product.description}</p>}
                     {availableVariants.length > 0 ? (
