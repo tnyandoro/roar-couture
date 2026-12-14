@@ -1,4 +1,5 @@
 import Admin from './Admin'
+import './collection-categories.css'
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowDown, ArrowRight, Instagram, Facebook, Menu, X, ShoppingBag, Plus, Minus, Trash2, Sparkles, Ruler, Heart, MessageCircle } from 'lucide-react'
 import roarLogo from './assets/logo.jpeg'
@@ -253,6 +254,23 @@ function Storefront() {
           <div><p className="eyebrow">CURATED BY ROAR COUTURE</p><h2>The collection<br /><em>starts here.</em></h2></div>
           <p className="collection-note">A focused edit of pieces chosen for their character,<br />versatility and unmistakable point of view.</p>
         </div>
+        {!loading && !catalogueError && collections.length > 0 && (
+          <div className="collection-category-grid" aria-label="Explore ROAR COUTURE collections">
+            {collections.map((collection, index) => (
+              <button
+                type="button"
+                key={collection.id}
+                className={selectedCollection === collection.slug ? 'collection-category-card is-selected' : 'collection-category-card'}
+                onClick={() => setSelectedCollection(collection.slug)}
+                aria-pressed={selectedCollection === collection.slug}
+              >
+                <span className="collection-category-index">0{index + 1} <span>/ 05</span></span>
+                <span className="collection-category-name">{collection.name}</span>
+                <span className="collection-category-action">EXPLORE COLLECTION <ArrowRight size={14} /></span>
+              </button>
+            ))}
+          </div>
+        )}
         {!loading && !catalogueError && collections.length > 0 && <div className="collection-filter" role="group" aria-label="Browse collections">
           <button className={selectedCollection === 'all' ? 'collection-filter-button is-selected' : 'collection-filter-button'} onClick={() => setSelectedCollection('all')}>ALL PIECES</button>
           {collections.map((collection) => <button key={collection.id} className={selectedCollection === collection.slug ? 'collection-filter-button is-selected' : 'collection-filter-button'} onClick={() => setSelectedCollection(collection.slug)}>{collection.name.toUpperCase()}</button>)}
