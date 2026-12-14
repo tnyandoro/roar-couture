@@ -37,6 +37,16 @@
 .admin-subheading h3 { margin: 0; font: 400 19px 'Playfair Display', Georgia, serif; }
 .admin-upload { display: inline-flex; align-items: center; gap: 8px; color: #826b51; font-size: 9px; letter-spacing: .12em; cursor: pointer; }
 .admin-upload input { display: none; }
+.admin-image-actions { display: flex; align-items: center; gap: 20px; }
+.admin-library { margin: 0 0 18px; padding: 18px; border: 1px solid #e4dfd6; background: #f5f3ee; }
+.admin-library > p { margin: 0 0 14px; }
+.admin-library-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 12px; }
+.admin-library-image { min-width: 0; padding: 0 0 9px; border: 1px solid #ded9cf; background: #fbfaf7; color: #655e54; text-align: left; cursor: pointer; }
+.admin-library-image img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
+.admin-library-image span { display: block; padding: 9px 8px 3px; color: #826b51; font-size: 8px; font-weight: 700; letter-spacing: .1em; }
+.admin-library-image small { display: block; padding: 0 8px; overflow-wrap: anywhere; color: #8b8378; font-size: 9px; }
+.admin-library-image.is-selected { outline: 2px solid #92795d; outline-offset: -2px; }
+.admin-library-image.is-selected span { color: #426044; }
 .admin-muted { color: #8b8378; font-size: 11px; }
 .admin-image-list { display: flex; flex-wrap: wrap; gap: 12px; }
 .admin-image-list > div { position: relative; width: 90px; height: 110px; }
@@ -72,7 +82,7 @@
  .admin-panel, .admin-products { padding: 21px 16px; }
  .admin-fields { grid-template-columns: 1fr 1fr; }
  .admin-fields label:first-child, .admin-fields label:nth-child(2) { grid-column: span 2; }
- .admin-variant-head { display: none; }
+ .admin-image-actions { align-items: flex-start; flex-direction: column; gap: 12px; }\n .admin-library { padding: 12px; }\n .admin-library-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n .admin-variant-head { display: none; }
  .admin-variant-row { grid-template-columns: 1fr 1fr 70px 25px; gap: 6px; }
  .admin-variant-row input { padding: 10px 7px; font-size: 11px; }
  .admin-product-row { grid-template-columns: 52px minmax(0,1fr) auto; gap: 10px; }
