@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { createClient } from '@supabase/supabase-js'
 import { readdir, readFile, stat, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
@@ -104,7 +103,6 @@ async function main() {
     return
   }
 
-  const supabase = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
   const results = new Array(uploadable.length)
   let nextIndex = 0
   async function worker() {
@@ -115,12 +113,28 @@ async function main() {
       const relativeName = path.relative(folder, item.file)
       try {
         const bytes = await readFile(item.file)
-        const { data, error } = await supabase.storage.from(BUCKET).upload(item.objectPath, bytes, {
-          contentType: item.mimeType, cacheControl: '31536000', upsert: false,
+        const encodedPath = item.objectPath.split('/').map(encodeURIComponent).join('/')
+        const endpoint = url.replace(/\/$/, '') + '/storage/v1/object/' + BUCKET + '/' + encodedPath
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            apikey: key,
+            Authorization: 'Bearer ' + key,
+            'Content-Type': item.mimeType,
+            'Cache-Control': 'max-age=31536000',
+            'x-upsert': 'false',
+          },
+          body: bytes,
         })
-        if (error) throw error
-        const { data: publicData } = supabase.storage.from(BUCKET).getPublicUrl(data.path)
-        results[index] = { filename: relativeName, storage_path: data.path, public_url: publicData.publicUrl, status: 'uploaded', error: '' }
+        const responseText = await response.text()
+        let payload = {}
+        try { payload = responseText ? JSON.parse(responseText) : {} } catch { payload = { message: responseText } }
+        if (!response.ok) {
+          throw new Error(payload.message || payload.error || payload.msg || ('Storage returned HTTP ' + response.status))
+        }
+        const storagePath = payload.Key?.replace(BUCKET + '/', '') || item.objectPath
+        const publicUrl = url.replace(/\/$/, '') + '/storage/v1/object/public/' + BUCKET + '/' + encodedPath
+        results[index] = { filename: relativeName, storage_path: storagePath, public_url: publicUrl, status: 'uploaded', error: '' }
         console.log('OK    ' + relativeName)
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error)
