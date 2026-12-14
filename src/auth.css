@@ -1,0 +1,100 @@
+.checkout-auth-panel {
+  margin: 22px 0 14px;
+  padding: 20px 18px;
+  border: 1px solid #e5dfd5;
+  background: #f8f7f4;
+}
+.checkout-auth-title {
+  margin: 0 0 7px;
+  color: #24211d;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: .01em;
+}
+.checkout-auth-copy {
+  margin: 0 0 14px;
+  color: #777066;
+  font-size: 11px;
+  line-height: 1.65;
+}
+.social-auth-button {
+  display: flex;
+  width: 100%;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  margin-top: 9px;
+  padding: 12px 15px;
+  border: 1px solid #d8d0c3;
+  background: #fff;
+  color: #26231f;
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .13em;
+  transition: border-color 180ms ease, background 180ms ease;
+}
+.social-auth-button:hover:not(:disabled) {
+  border-color: #b38a4a;
+  background: #fcfaf6;
+}
+.social-auth-button:focus-visible,
+.checkout-signout:focus-visible {
+  outline: 2px solid #b38a4a;
+  outline-offset: 3px;
+}
+.social-auth-button:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+}
+.social-auth-google {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+  color: #4285f4;
+  font-family: Arial, sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.checkout-account .eyebrow {
+  margin: 0 0 8px;
+  color: #8d785d;
+  font-size: 8px;
+  letter-spacing: .16em;
+}
+.checkout-account-email {
+  margin: 0 0 7px;
+  color: #777066;
+  font-size: 11px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.checkout-account-email strong {
+  color: #26231f;
+  font-weight: 600;
+}
+.checkout-signout {
+  margin: 0 0 13px;
+  padding: 5px 0;
+  border: 0;
+  border-bottom: 1px solid #c9a24d;
+  background: transparent;
+  color: #554b3b;
+  cursor: pointer;
+  font-size: 8px;
+  letter-spacing: .14em;
+}
+.checkout-auth-error {
+  margin: 12px 0 0;
+  color: #a43d32;
+  font-size: 11px;
+  line-height: 1.5;
+}
+@media (prefers-reduced-motion: reduce) {
+  .social-auth-button { transition: none; }
+}
