@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(12);
+select plan(16);
 
 insert into public.products (id, slug, name, price_cents, currency, images, is_active)
 values ('41000000-0000-4000-8000-000000000001', 'pgtap-payment-garment', 'Payment test garment', 2500, 'USD', array['https://example.test/garment.jpg'], true);
@@ -46,6 +46,31 @@ select public.create_linkwa_payment_attempt(
 select is((select (result->>'created')::boolean from attempt_result), true, 'first checkout creates a payment attempt');
 select is((select (result->>'amount_cents')::bigint from attempt_result), 5000::bigint, 'payment amount is copied from the server-side order total');
 select is((select result->>'currency' from attempt_result), 'USD', 'payment currency is copied from the server-side order');
+
+select is(
+  (public.create_linkwa_payment_attempt(
+    '43000000-0000-4000-8000-000000000001',
+    '43000000-0000-4000-8000-000000000021'
+  )->>'created')::boolean,
+  false,
+  'retrying the same payment idempotency key reuses the attempt'
+);
+select is(
+  public.create_linkwa_payment_attempt(
+    '43000000-0000-4000-8000-000000000001',
+    '43000000-0000-4000-8000-000000000021'
+  )->>'attempt_id',
+  (select result->>'attempt_id' from attempt_result),
+  'idempotent retry returns the original payment attempt'
+);
+select throws_ok(
+  $select public.create_linkwa_payment_attempt(
+    '43000000-0000-4000-8000-000000000001',
+    '43000000-0000-4000-8000-000000000022'
+  )$,
+  '23505', 'A payment attempt is already in progress.',
+  'a second pending attempt for the same order is rejected'
+);
 
 select throws_ok(
   $$select public.finalize_linkwa_payment_attempt(

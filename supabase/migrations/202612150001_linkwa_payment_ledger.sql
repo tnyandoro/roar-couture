@@ -179,11 +179,12 @@ declare
   v_variant record;
   v_variant_id uuid;
   v_expiry timestamptz;
+  v_item_count integer := 0;
 begin
   if p_attempt_id is null
     or length(trim(coalesce(p_provider_reference, ''))) not between 1 and 200
     or p_amount_cents is null or p_amount_cents <= 0
-    or p_currency not in ('USD', 'ZAR') then
+    or p_currency is null or p_currency not in ('USD', 'ZAR') then
     raise exception 'A valid payment attempt, provider reference, amount and currency are required.'
       using errcode = '22023';
   end if;
@@ -266,6 +267,7 @@ begin
         using errcode = '22023';
     end if;
     v_variant_id := v_item.variant_id::uuid;
+    v_item_count := v_item_count + 1;
 
     select stock_quantity, reserved_quantity
     into v_variant
@@ -285,6 +287,11 @@ begin
         updated_at = now()
     where id = v_variant_id;
   end loop;
+
+  if v_item_count = 0 then
+    raise exception 'The order has no stock items to finalise.'
+      using errcode = '22023';
+  end if;
 
   update public.orders
   set status = 'paid',
