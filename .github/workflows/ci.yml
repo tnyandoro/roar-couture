@@ -24,3 +24,17 @@ jobs:
         run: npm install
       - name: Build storefront
         run: npm run build
+
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 2.84.2
+      - name: Start clean local Supabase stack and apply migrations
+        run: supabase start
+      - name: Run database regression tests
+        run: supabase test db
