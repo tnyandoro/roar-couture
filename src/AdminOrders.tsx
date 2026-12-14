@@ -41,7 +41,7 @@ const apiBase = import.meta.env.VITE_API_BASE_URL || '/api'
 const filters: Filter[] = ['all', 'pending_payment', 'paid', 'payment_failed', 'cancelled', 'expired', 'fulfilled']
 const money = (cents: number, currency: string) => new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(cents / 100)
 const date = (value: string) => new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
-const label = (status: string) => status.replaceAll('_', ' ')
+const label = (status: string) => status.replace(/_/g, ' ')
 
 export default function AdminOrders() {
   const [session, setSession] = useState<Awaited<ReturnType<NonNullable<typeof supabase>['auth']['getSession']>>['data']['session']>(null)
