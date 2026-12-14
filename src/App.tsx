@@ -245,7 +245,7 @@ function Storefront() {
       </section>
 
       <footer className="footer">
-        <a className="wordmark footer-mark" href="#home">ROAR<span> COUTURE</span><i>.</i></a>
+        <a className="footer-logo" href="#home" aria-label="ROAR COUTURE home"><img src={roarLogo} alt="ROAR COUTURE — A Custom of Elegance" loading="lazy" /></a>
         <span>AN INDEPENDENT FASHION POINT OF VIEW · © {new Date().getFullYear()} ROAR COUTURE</span>
         <a href={instagramUrl} target="_blank" rel="noreferrer">INSTAGRAM <ArrowRight size={12} /></a>
       </footer>
