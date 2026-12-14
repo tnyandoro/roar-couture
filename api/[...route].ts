@@ -97,6 +97,11 @@ app.get(['/products', '/api/products'], async (req, res) => {
 })
 
 app.post(['/orders', '/api/orders'], async (req, res) => {
+  if (process.env.ORDERS_ENABLED !== 'true') {
+    res.status(503).json({ error: 'Online ordering is not available yet.' })
+    return
+  }
+
   if (!supabase) {
     res.status(503).json({ error: 'Order service is not configured.' })
     return
