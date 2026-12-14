@@ -960,3 +960,56 @@ body { background: var(--paper); }
     padding: 52px 8% 58px;
   }
 }
+
+
+/* Keep the shopping bag visible beside the centered brand mark. */
+.header-main {
+  position: relative;
+}
+.header-actions {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-self: auto;
+  transform: translateY(-50%);
+}
+.bag-button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #d8d0c3;
+  background: rgba(248, 247, 243, .96);
+  color: var(--ink);
+  white-space: nowrap;
+}
+.bag-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.bag-label {
+  display: inline !important;
+}
+@media (max-width: 760px) {
+  .header-main {
+    height: 122px;
+  }
+  .header-actions {
+    right: 0;
+    gap: 8px;
+  }
+  .header-socials {
+    display: none;
+  }
+  .bag-button {
+    min-height: 38px;
+    gap: 6px;
+    padding: 7px 9px;
+    font-size: 9px;
+  }
+}
