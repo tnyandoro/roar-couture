@@ -157,6 +157,35 @@ app.post(['/orders', '/api/orders'], async (req, res) => {
   res.status(order.created ? 201 : 200).json({ data: order })
 })
 
+app.get(['/admin/orders', '/api/admin/orders'], requireAdmin, async (req, res) => {
+  const allowedStatuses = ['pending_payment', 'paid', 'payment_failed', 'cancelled', 'expired', 'fulfilled']
+  const status = typeof req.query.status === 'string' ? req.query.status : ''
+  if (status && !allowedStatuses.includes(status)) {
+    res.status(400).json({ error: 'Invalid order status filter.' })
+    return
+  }
+
+  const requestedLimit = Number.parseInt(String(req.query.limit || '50'), 10)
+  const limit = Number.isSafeInteger(requestedLimit) ? Math.min(Math.max(requestedLimit, 1), 100) : 50
+  let query = supabase!
+    .from('orders')
+    .select('id, order_number, status, customer_name, customer_email, customer_phone, shipping_address, currency, subtotal_cents, total_cents, reservation_expires_at, paid_at, created_at, updated_at, order_items(id, product_name, product_slug, size, sku, image_url, unit_price_cents, quantity, line_total_cents)', { count: 'exact' })
+    .order('created_at', { ascending: false })
+    .limit(limit)
+
+  if (status) query = query.eq('status', status)
+
+  const { data, error, count } = await query
+  if (error) {
+    console.error('Admin order query failed:', error.message)
+    res.status(500).json({ error: 'Unable to load orders right now.' })
+    return
+  }
+
+  res.set('Cache-Control', 'no-store')
+  res.json({ data: data || [], count: count || 0 })
+})
+
 app.get(['/admin/products', '/api/admin/products'], requireAdmin, async (_req, res) => {
   const { data, error } = await supabase!
     .from('products')
