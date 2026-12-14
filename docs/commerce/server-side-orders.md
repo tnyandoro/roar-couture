@@ -40,9 +40,14 @@ The response contains order_id, order_number, status, currency, total_cents and 
 
 ## Inventory and payment boundary
 
-Expired pending reservations are released when a subsequent order is created. Product API responses include both physical stock and reserved stock; the storefront displays only the remaining available quantity.
+Expired pending reservations are released automatically by the Supabase Cron job installed by migration `202612140002_schedule_order_reservation_expiry.sql`. The job runs `public.expire_pending_orders()` once per minute. Supabase Cron records execution history in its Cron dashboard. The function also runs during order creation as a defensive fallback.
+
+The scheduler migration enables the `pg_cron` extension if needed, grants the documented scheduler schema access to the `postgres` role, and registers the job under the stable name `roar-couture-expire-pending-orders`. Applying the migration requires a database role permitted to enable the extension and schedule jobs.
+
+Product API responses include both physical stock and reserved stock; the storefront displays only the remaining available quantity.
 
 This foundation does not initiate Linkwa payments, mark orders paid, deduct physical stock, or enable checkout. Those transitions must be added only after Linkwa's current API and webhook contract has been verified. Checkout remains disabled.
+
 ## Database regression tests
 
 The pgTAP suite at `supabase/tests/database/order_foundation.test.sql` covers server-calculated totals, inventory reservation, idempotent retries, oversell rejection, reservation expiry and the anonymous-role access boundary. Run it against a local Supabase database after applying the migrations with `supabase test db`. The test runs inside a transaction and rolls back its fixture records. Do not run the migration or tests against production as a substitute for a staging validation.
