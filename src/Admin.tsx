@@ -11,6 +11,10 @@ type Product = {
 }
 type DraftVariant = { size: string; sku: string; stock: string }
 type LibraryImage = { name: string; path: string; url: string }
+type CatalogueEdit = {
+  name: string; slug: string; description: string; price: string
+  currency: 'USD' | 'ZAR'; collection_id: string
+}
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
@@ -37,6 +41,8 @@ function Admin() {
   const [showImageLibrary, setShowImageLibrary] = useState(false)
   const [libraryImages, setLibraryImages] = useState<LibraryImage[]>([])
   const [libraryLoading, setLibraryLoading] = useState(false)
+  const [catalogueEdits, setCatalogueEdits] = useState<Record<string, CatalogueEdit>>({})
+  const [savingDraftId, setSavingDraftId] = useState<string | null>(null)
   const [variants, setVariants] = useState<DraftVariant[]>([blankVariant()])
   const [active, setActive] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -79,6 +85,22 @@ function Admin() {
     if (session) loadProducts().catch((reason: Error) => setError(reason.message))
   }, [session, loadProducts])
 
+  useEffect(() => {
+    setCatalogueEdits((current) => {
+      const next = { ...current }
+      products.filter((product) => product.images?.some((url) => url.includes('/catalogue/'))).forEach((product) => {
+        if (!next[product.id]) next[product.id] = {
+          name: product.name.startsWith('Catalogue draft ') ? '' : product.name,
+          slug: product.slug.startsWith('catalogue-draft-') ? '' : product.slug,
+          description: product.description || '',
+          price: product.price_cents > 0 ? (product.price_cents / 100).toFixed(2) : '',
+          currency: product.currency,
+          collection_id: product.collection_id || '',
+        }
+      })
+      return next
+    })
+  }, [products])
   const resetForm = () => {
     setEditing(null); setName(''); setSlug(''); setDescription(''); setPrice('')
     setCurrency('USD'); setImages([]); setVariants([blankVariant()]); setActive(false); setCollectionId('')
@@ -161,6 +183,30 @@ function Admin() {
     finally { setBusy(false) }
   }
 
+  const updateCatalogueEdit = (id: string, field: keyof CatalogueEdit, value: string) => {
+    setCatalogueEdits((current) => ({ ...current, [id]: { ...current[id], [field]: value } }))
+  }
+
+  const saveCatalogueDraft = async (product: Product) => {
+    const draft = catalogueEdits[product.id]
+    if (!draft) return
+    const priceCents = Math.round(Number(draft.price) * 100)
+    if (!draft.name.trim() || !draft.slug.trim() || !draft.price || !Number.isSafeInteger(priceCents) || priceCents <= 0) {
+      setError('Enter a confirmed product name, URL slug and price greater than zero.')
+      return
+    }
+    setSavingDraftId(product.id); setError(''); setMessage('')
+    try {
+      await request('/admin/products/' + product.id, {
+        method: 'PATCH',
+        body: JSON.stringify({ name: draft.name.trim(), slug: draft.slug.trim(), description: draft.description.trim() || null, price_cents: priceCents, currency: draft.currency, collection_id: draft.collection_id || null, is_active: false }),
+      })
+      await loadProducts()
+      setMessage('Saved catalogue details for ' + draft.name.trim() + '. The product remains unpublished.')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Could not save catalogue details.')
+    } finally { setSavingDraftId(null) }
+  }
   const archiveProduct = async (product: Product) => {
     if (!window.confirm(`Archive “${product.name}”? It will no longer appear in the storefront.`)) return
     setBusy(true); setError(''); setMessage('')
@@ -190,6 +236,8 @@ function Admin() {
     {error && <p className="admin-error">{error}</p>}
     <button className="admin-primary" disabled={busy}>{busy ? 'SIGNING IN…' : 'SIGN IN'} <ArrowLeft className="admin-arrow-flip" size={15}/></button>
   </form></main>
+
+  const catalogueDrafts = products.filter((product) => product.images?.some((url) => url.includes('/catalogue/')))
 
   return <main className="admin-shell">
     <header className="admin-topbar"><a className="admin-wordmark" href="/">ROAR <em>COUTURE</em></a><div><span>CATALOGUE MANAGEMENT</span><button onClick={signOut}><LogOut size={15}/> SIGN OUT</button></div></header>
@@ -230,6 +278,25 @@ function Admin() {
           <div className="admin-form-actions"><button type="submit" className="admin-primary" disabled={busy}><Save size={16}/>{busy ? 'SAVING…' : editing ? 'SAVE CHANGES' : 'CREATE PRODUCT'}</button><button type="button" className="admin-quiet" onClick={resetForm}>CLEAR FORM</button></div>
         </form>
       </section>
+      {catalogueDrafts.length > 0 && <section className="admin-panel admin-catalogue-workbench">
+        <div className="admin-panel-heading"><div><p className="admin-eyebrow">CATALOGUE COMPLETION</p><h2>Prepare your <em>pieces.</em></h2><p className="admin-muted">Complete confirmed product details below. Saving never publishes a product.</p></div><span className="admin-count">{catalogueDrafts.length} ITEMS</span></div>
+        <div className="admin-catalogue-list">
+          {catalogueDrafts.map((product) => {
+            const draft = catalogueEdits[product.id]
+            if (!draft) return null
+            return <article className="admin-catalogue-card" key={product.id}>
+              {product.images?.[0] ? <img className="admin-catalogue-photo" src={product.images[0]} alt={product.name} /> : <div className="admin-product-placeholder"><ImagePlus size={20}/></div>}
+              <div className="admin-catalogue-fields"><div className="admin-catalogue-grid">
+                <label>Garment name<input value={draft.name} placeholder="Enter confirmed garment name" onChange={(event) => { const value = event.target.value; updateCatalogueEdit(product.id, "name", value); if (!draft.slug || draft.slug.startsWith("catalogue-draft-")) updateCatalogueEdit(product.id, "slug", value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")) }} /></label>
+                <label>Price<input type="number" min="0.01" step="0.01" value={draft.price} placeholder="0.00" onChange={(event) => updateCatalogueEdit(product.id, "price", event.target.value)} /></label>
+                <label>Currency<select value={draft.currency} onChange={(event) => updateCatalogueEdit(product.id, "currency", event.target.value as "USD" | "ZAR")}><option value="USD">USD</option><option value="ZAR">ZAR</option></select></label>
+                <label>Collection<select value={draft.collection_id} onChange={(event) => updateCatalogueEdit(product.id, "collection_id", event.target.value)}><option value="">Unassigned</option>{collections.map((collection) => <option key={collection.id} value={collection.id}>{collection.name}</option>)}</select></label>
+                <label className="admin-catalogue-description">Description<textarea rows={2} value={draft.description} placeholder="Add confirmed fabric, fit and design details…" onChange={(event) => updateCatalogueEdit(product.id, "description", event.target.value)} /></label>
+              </div><div className="admin-catalogue-footer"><span className="admin-status">UNPUBLISHED · {product.product_variants?.length || 0} SIZES SET</span><button type="button" className="admin-primary" disabled={busy || savingDraftId !== null || !draft.name.trim() || !draft.price || Number(draft.price) <= 0} onClick={() => saveCatalogueDraft(product)}><Save size={14}/>{savingDraftId === product.id ? "SAVING…" : "SAVE DETAILS"}</button><button type="button" className="admin-quiet" onClick={() => editProduct(product)}><Pencil size={14}/> FULL EDITOR</button></div></div>
+            </article>
+          })}
+        </div>
+      </section>}
       <section className="admin-products"><div className="admin-panel-heading"><div><p className="admin-eyebrow">YOUR COLLECTION</p><h2>All products</h2></div><span className="admin-muted">{products.filter((product) => product.is_active).length} published</span></div>
         {products.length === 0 ? <div className="admin-empty"><PackagePlus size={28}/><h3>Your catalogue starts here.</h3><p>Add your first product using the form above.</p></div> : <div className="admin-product-list">{products.map((product) => <article className="admin-product-row" key={product.id}>
           {product.images[0] ? <img src={product.images[0]} alt="" /> : <div className="admin-product-placeholder"><ImagePlus size={20}/></div>}
