@@ -89,6 +89,30 @@ app.get(['/collections', '/api/collections'], async (_req, res) => {
   res.json({ data })
 })
 
+app.get(['/catalogue', '/api/catalogue'], async (_req, res) => {
+  if (!supabase) {
+    res.status(503).json({ error: 'Product catalogue is not configured yet.' })
+    return
+  }
+
+  // This public visual catalogue includes unpublished draft garments, but
+  // does not make them purchasable. Checkout still validates active products
+  // and active, in-stock size variants independently.
+  const { data, error } = await supabase
+    .from('products')
+    .select('id, slug, name, description, price_cents, currency, images, is_active, collection_id, created_at, collections(id, slug, name), product_variants(id, size, stock_quantity, reserved_quantity, is_active)')
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    console.error('Public catalogue query failed:', error.message)
+    res.status(500).json({ error: 'Unable to load the catalogue right now.' })
+    return
+  }
+
+  res.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300')
+  res.json({ data: data || [] })
+})
+
 app.get(['/products', '/api/products'], async (req, res) => {
   if (!supabase) {
     res.status(503).json({ error: 'Product catalogue is not configured yet.' })

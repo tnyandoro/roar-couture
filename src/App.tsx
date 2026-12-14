@@ -39,6 +39,11 @@ function availableStock(variant: ProductVariant) {
   return Math.max(0, variant.stock_quantity - variant.reserved_quantity)
 }
 
+function displayProductName(product: Product) {
+  const draftNumber = product.slug.match(/^catalogue-draft-(\\d+)/i)?.[1]
+  return draftNumber ? `Look ${draftNumber}` : product.name
+}
+
 function formatPrice(priceCents: number, currency: Product['currency']) {
   return new Intl.NumberFormat('en-ZA', { style: 'currency', currency }).format(priceCents / 100)
 }
@@ -68,7 +73,7 @@ function Storefront() {
     setCatalogueError('')
     try {
       const [response, collectionResponse] = await Promise.all([
-        fetch(`${apiBase}/products`, { headers: { Accept: 'application/json' } }),
+        fetch(`${apiBase}/catalogue`, { headers: { Accept: 'application/json' } }),
         fetch(`${apiBase}/collections`, { headers: { Accept: 'application/json' } }),
       ])
       const body = await response.json().catch(() => ({})) as { data?: Product[]; error?: string }
@@ -316,18 +321,21 @@ function Storefront() {
                 <article className="look-card product-card" key={product.id}>
                   <img src={image} alt={product.name} loading={index < 4 ? 'eager' : 'lazy'} />
                   <div className="product-card-info">
-                    <p className="product-brand">ROAR COUTURE</p>
-                    <h3>{product.name}</h3>
+                    <p className="product-brand">ROAR COUTURE <span>· {product.collections?.name || 'THE EDIT'}</span></p>
+                    <h3>{displayProductName(product)}</h3>
                     <p className="product-price">{formatPrice(product.price_cents, product.currency)}</p>
                     {product.description && <p className="product-description">{product.description}</p>}
-                    <label className="product-size-label">SIZE
-                      <select value={selectedVariant?.id || ''} onChange={(event) => setSelectedSizes((current) => ({ ...current, [product.id]: event.target.value }))} disabled={!availableVariants.length} aria-label={`Choose size for ${product.name}`}>
-                        {!availableVariants.length && <option value="">SOLD OUT</option>}
-                        {availableVariants.map((variant) => <option value={variant.id} key={variant.id}>{variant.size} · {availableStock(variant)} available</option>)}
-                      </select>
-                    </label>
-                    <button className="add-to-bag product-add" onClick={() => addToBag(product)} disabled={!selectedVariant}>
-                      {selectedVariant ? 'ADD TO BAG' : 'OUT OF STOCK'} <Plus size={13} />
+                    {availableVariants.length > 0 ? (
+                      <label className="product-size-label">AVAILABLE SIZES
+                        <select value={selectedVariant?.id || ''} onChange={(event) => setSelectedSizes((current) => ({ ...current, [product.id]: event.target.value }))} disabled={!product.is_active} aria-label={`Choose size for ${product.name}`}>
+                          {availableVariants.map((variant) => <option value={variant.id} key={variant.id}>{variant.size} · {availableStock(variant)} available</option>)}
+                        </select>
+                      </label>
+                    ) : (
+                      <p className="product-size-pending">SIZE DETAILS TO BE CONFIRMED</p>
+                    )}
+                    <button className="add-to-bag product-add" onClick={() => addToBag(product)} disabled={!product.is_active || !selectedVariant}>
+                      {selectedVariant && product.is_active ? 'ADD TO BAG' : 'COMING SOON'} <Plus size={13} />
                     </button>
                   </div>
                 </article>
