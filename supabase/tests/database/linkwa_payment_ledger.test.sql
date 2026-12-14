@@ -3,6 +3,46 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
+
+-- Exercise the deployed production column layout in this transaction. The
+-- migration chain is applied to the repository schema before tests start;
+-- these reversible changes model production's expires_at and
+-- product_variant_id names, plus its order_items currency column.
+do $
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='orders'
+      and column_name='reservation_expires_at'
+  ) then
+    alter table public.orders rename column reservation_expires_at to expires_at;
+  end if;
+
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='order_items'
+      and column_name='variant_id'
+  ) then
+    alter table public.order_items rename column variant_id to product_variant_id;
+  end if;
+
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='order_items'
+      and column_name='currency'
+  ) then
+    alter table public.order_items add column currency text not null default 'USD';
+  end if;
+
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='order_items'
+      and column_name='image_url'
+  ) then
+    alter table public.order_items drop column image_url;
+  end if;
+end $;
+
 select plan(20);
 
 insert into public.products (id, slug, name, price_cents, currency, images, is_active)
