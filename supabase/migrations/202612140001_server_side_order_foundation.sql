@@ -121,12 +121,14 @@ declare
   order_ref text;
   order_currency text;
   order_subtotal bigint := 0;
-  item_count integer;
   item_quantity integer;
 begin
   if p_idempotency_key is null then
     raise exception 'An idempotency key is required.';
   end if;
+
+  -- Serialize retries that reuse the same key before checking for an order.
+  perform pg_advisory_xact_lock(hashtextextended(p_idempotency_key::text, 0));
 
   select * into existing_order from public.orders
   where idempotency_key = p_idempotency_key;
@@ -159,8 +161,6 @@ begin
   end if;
 
   perform public.expire_pending_orders();
-
-  item_count := jsonb_array_length(p_items);
 
   -- Lock and reserve each variant in a deterministic order. The transaction
   -- rolls back every reservation if any line fails validation.
