@@ -66,6 +66,15 @@ function Storefront() {
   const [loading, setLoading] = useState(true)
   const [catalogueError, setCatalogueError] = useState('')
   const closeMenu = () => setMenuOpen(false)
+  const selectCollection = (slug: string) => {
+    setSelectedCollection(slug)
+    window.requestAnimationFrame(() => {
+      document.getElementById('collection-products')?.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'start',
+      })
+    })
+  }
   const cartCount = cartItems.reduce((total, item) => total + item.quantity, 0)
 
   const loadProducts = async () => {
@@ -293,7 +302,7 @@ function Storefront() {
                 type="button"
                 key={collection.id}
                 className={selectedCollection === collection.slug ? 'collection-category-card is-selected' : 'collection-category-card'}
-                onClick={() => setSelectedCollection(collection.slug)}
+                onClick={() => selectCollection(collection.slug)}
                 aria-pressed={selectedCollection === collection.slug}
               >
                 <span className="collection-category-index">0{index + 1} <span>/ 05</span></span>
@@ -310,9 +319,9 @@ function Storefront() {
         {loading ? <div className="catalogue-state" role="status">Curating the collection…</div> : catalogueError ? (
           <div className="catalogue-state" role="alert"><p>{catalogueError}</p><button className="catalogue-retry" onClick={() => void loadProducts()}>TRY AGAIN <ArrowRight size={14} /></button></div>
         ) : visibleProducts.length === 0 ? (
-          <div className="catalogue-state"><img src={africanDesign} alt="" /><h3>The collection is taking shape.</h3><p>Our next pieces will appear here as soon as they are published.</p></div>
+          <div className="catalogue-state" id="collection-products"><img src={africanDesign} alt="" /><h3>The collection is taking shape.</h3><p>Our next pieces will appear here as soon as they are published.</p></div>
         ) : (
-          <div className="look-grid">
+          <div className="look-grid" id="collection-products">
             {visibleProducts.map((product, index) => {
               const availableVariants = product.product_variants?.filter((variant) => variant.is_active && availableStock(variant) > 0) || []
               const selectedVariant = availableVariants.find((variant) => variant.id === selectedSizes[product.id])

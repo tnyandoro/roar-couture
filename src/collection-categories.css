@@ -87,3 +87,6 @@
 @media (prefers-reduced-motion: reduce) {
   .collection-category-card, .collection-category-card::after { transition: none; }
 }
+
+/* Keep the filtered collection visible below the sticky storefront header. */
+#collection-products { scroll-margin-top: 160px; }
