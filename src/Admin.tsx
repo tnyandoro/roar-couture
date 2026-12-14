@@ -42,6 +42,7 @@ function Admin() {
   const [libraryImages, setLibraryImages] = useState<LibraryImage[]>([])
   const [libraryLoading, setLibraryLoading] = useState(false)
   const [catalogueEdits, setCatalogueEdits] = useState<Record<string, CatalogueEdit>>({})
+  const [imageChecks, setImageChecks] = useState<Record<string, 'loaded' | 'failed'>>({})
   const [savingDraftId, setSavingDraftId] = useState<string | null>(null)
   const [variants, setVariants] = useState<DraftVariant[]>([blankVariant()])
   const [active, setActive] = useState(false)
@@ -278,6 +279,35 @@ function Admin() {
           <div className="admin-form-actions"><button type="submit" className="admin-primary" disabled={busy}><Save size={16}/>{busy ? 'SAVING…' : editing ? 'SAVE CHANGES' : 'CREATE PRODUCT'}</button><button type="button" className="admin-quiet" onClick={resetForm}>CLEAR FORM</button></div>
         </form>
       </section>
+      {catalogueDrafts.length > 0 && <section className="admin-panel admin-visual-catalogue">
+        <div className="admin-panel-heading">
+          <div><p className="admin-eyebrow">PRIVATE IMAGE REVIEW</p><h2>See every <em>piece.</em></h2><p className="admin-muted">A private preview of the uploaded catalogue. These images are not published to the shop.</p></div>
+          <span className="admin-count">{catalogueDrafts.length} PHOTOGRAPHS</span>
+        </div>
+        <div className="admin-visual-grid">
+          {catalogueDrafts.map((product, index) => {
+            const imageUrl = product.images?.[0]
+            const imageName = imageUrl?.split('/').pop() || 'Product photograph'
+            const imageStatus = imageUrl ? imageChecks[imageUrl] : 'failed'
+            return <article className="admin-visual-card" key={product.id}>
+              <a className="admin-visual-photo" href={imageUrl || undefined} target="_blank" rel="noreferrer" aria-label={`Open original photograph ${imageName}`}>
+                {imageUrl ? <img src={imageUrl} alt={imageName} loading={index < 4 ? 'eager' : 'lazy'}
+                  onLoad={() => setImageChecks((current) => ({ ...current, [imageUrl]: 'loaded' }))}
+                  onError={() => setImageChecks((current) => ({ ...current, [imageUrl]: 'failed' }))} /> : <span className="admin-visual-failed">NO IMAGE URL</span>}
+                {imageStatus === 'failed' && <span className="admin-visual-failed">IMAGE NOT LOADING</span>}
+              </a>
+              <div className="admin-visual-meta">
+                <span className="admin-visual-number">LOOK {String(index + 1).padStart(2, '0')}</span>
+                <strong>{imageName}</strong>
+                <span className={imageStatus === 'loaded' ? 'admin-visual-status is-loaded' : imageStatus === 'failed' ? 'admin-visual-status is-failed' : 'admin-visual-status'}>
+                  {imageStatus === 'loaded' ? 'IMAGE LOADED' : imageStatus === 'failed' ? 'CHECK IMAGE URL' : 'LOADING IMAGE…'}
+                </span>
+                <small>{product.collections?.name || 'Unassigned'} · ${(product.price_cents / 100).toFixed(2)} {product.currency}</small>
+              </div>
+            </article>
+          })}
+        </div>
+      </section>}
       {catalogueDrafts.length > 0 && <section className="admin-panel admin-catalogue-workbench">
         <div className="admin-panel-heading"><div><p className="admin-eyebrow">CATALOGUE COMPLETION</p><h2>Prepare your <em>pieces.</em></h2><p className="admin-muted">Complete confirmed product details below. Saving never publishes a product.</p></div><span className="admin-count">{catalogueDrafts.length} ITEMS</span></div>
         <div className="admin-catalogue-list">
