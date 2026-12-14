@@ -1,7 +1,7 @@
 import Admin from './Admin'
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowDown, ArrowRight, Instagram, Facebook, Menu, X, ShoppingBag, Plus, Minus, Trash2 } from 'lucide-react'
-import roarLogo from './assets/roar-logo.jpg'
+import roarLogo from './assets/logo.jpeg'
 import redBlueSet from './assets/Rednblue_set.jpeg'
 import africanDesign from './assets/africandesign.jpeg'
 
