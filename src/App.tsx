@@ -131,6 +131,20 @@ function Storefront() {
     return result
   }, {})
 
+  const equatorStories = [
+    { title: 'The Art of Arrival', place: 'A moment in the city', description: 'A confident silhouette for evenings that deserve a little more presence.', image: redBlueSet, tone: 'equator-wine' },
+    { title: 'Caribbean Rhum', place: 'The warmth of the occasion', description: 'Rich colour, expressive details and pieces that bring a room to life.', image: africanDesign, tone: 'equator-rust' },
+    { title: 'Wild Vanilla', place: 'Quietly unforgettable', description: 'An effortless point of view, made for the moments in between.', image: products[0]?.images?.[0] || redBlueSet, tone: 'equator-forest' },
+  ]
+  const [activeEquatorStory, setActiveEquatorStory] = useState(1)
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setActiveEquatorStory((current) => (current + 1) % equatorStories.length)
+    }, 6500)
+    return () => window.clearInterval(timer)
+  }, [products.length])
+
   return (
     <main>
       <div className="announcement">THE ROAR COUTURE EDIT · A MORE CONSIDERED WAY TO DRESS <a href={instagramUrl} target="_blank" rel="noreferrer">FOLLOW THE JOURNEY <ArrowRight size={12} /></a></div>
@@ -190,6 +204,47 @@ function Storefront() {
           <h2 id="editorial-title">Your wardrobe.<br /><em>Your signature.</em></h2>
           <p>Not more clothes. More considered choices. Discover pieces selected to bring character, confidence and a little more intention to the everyday.</p>
           <a className="text-link" href="#collection">MEET THE COLLECTION <ArrowRight size={15} /></a>
+        </div>
+      </section>
+
+      <section className="equator-section" aria-labelledby="equator-title">
+        <div className="equator-heading">
+          <p className="eyebrow">THE ROAR COUTURE STORIES</p>
+          <h2 id="equator-title">Three places beyond<br /><em>the equator.</em></h2>
+        </div>
+        <div className="equator-accordion" role="tablist" aria-label="Explore three style stories">
+          {equatorStories.map((story, index) => {
+            const isActive = activeEquatorStory === index
+            return (
+              <button
+                type="button"
+                key={story.title}
+                className={isActive ? `equator-panel is-active ${story.tone}` : `equator-panel ${story.tone}`}
+                onClick={() => setActiveEquatorStory(index)}
+                role="tab"
+                aria-selected={isActive}
+                aria-controls={`equator-story-${index}`}
+                id={`equator-tab-${index}`}
+              >
+                <span className="equator-panel-number">{String(index + 1).padStart(2, '0')} / 03</span>
+                <span className="equator-panel-image" style={{ backgroundImage: `linear-gradient(rgba(15,18,15,.14), rgba(15,18,15,.36)), url("${story.image}")` }} />
+                {isActive ? (
+                  <span className="equator-panel-copy" id={`equator-story-${index}`}>
+                    <span className="eyebrow">{story.place}</span>
+                    <span className="equator-panel-title">{story.title}</span>
+                    <span className="equator-panel-description">{story.description}</span>
+                    <span className="equator-panel-link">DISCOVER THE EDIT <ArrowRight size={14} /></span>
+                  </span>
+                ) : (
+                  <span className="equator-panel-closed-title">{story.title}</span>
+                )}
+                <span className="equator-panel-index">{String(index + 1).padStart(2, '0')}</span>
+              </button>
+            )
+          })}
+        </div>
+        <div className="equator-progress" aria-label={`Story ${activeEquatorStory + 1} of 3`}>
+          {equatorStories.map((story, index) => <button key={story.title} type="button" aria-label={`Show story ${index + 1}: ${story.title}`} className={index === activeEquatorStory ? 'is-active' : ''} onClick={() => setActiveEquatorStory(index)} />)}
         </div>
       </section>
 
