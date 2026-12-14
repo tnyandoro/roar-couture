@@ -1,6 +1,6 @@
 import Admin from './Admin'
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowDown, ArrowRight, Instagram, Facebook, Menu, X, ShoppingBag, Plus, Minus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowRight, Instagram, Facebook, Menu, X, ShoppingBag, Plus, Minus, Trash2, Sparkles, Ruler, Heart, MessageCircle } from 'lucide-react'
 import roarLogo from './assets/logo.jpeg'
 import redBlueSet from './assets/Rednblue_set.jpeg'
 import africanDesign from './assets/africandesign.jpeg'
@@ -244,10 +244,49 @@ function Storefront() {
         <a className="closing-link" href={instagramUrl} target="_blank" rel="noreferrer"><Instagram size={17} /> FOLLOW ROAR COUTURE</a>
       </section>
 
+      <section className="brand-promises" aria-label="The ROAR COUTURE experience">
+        <div className="promise-item"><Sparkles size={22} strokeWidth={1.4} /><div><h3>CURATED WITH INTENTION</h3><p>Distinctive pieces, thoughtfully selected</p></div></div>
+        <div className="promise-item"><Ruler size={22} strokeWidth={1.4} /><div><h3>DETAILS THAT MATTER</h3><p>Explore available sizes and product details</p></div></div>
+        <div className="promise-item"><Heart size={22} strokeWidth={1.4} /><div><h3>YOUR OWN SIGNATURE</h3><p>A considered edit for individual style</p></div></div>
+        <div className="promise-item"><MessageCircle size={22} strokeWidth={1.4} /><div><h3>LET'S CONNECT</h3><p>We're one message away on Instagram</p></div></div>
+      </section>
+
       <footer className="footer">
-        <a className="footer-logo" href="#home" aria-label="ROAR COUTURE home"><img src={roarLogo} alt="ROAR COUTURE — A Custom of Elegance" loading="lazy" /></a>
-        <span>AN INDEPENDENT FASHION POINT OF VIEW · © {new Date().getFullYear()} ROAR COUTURE</span>
-        <a href={instagramUrl} target="_blank" rel="noreferrer">INSTAGRAM <ArrowRight size={12} /></a>
+        <div className="footer-inner">
+          <div className="footer-brand">
+            <a className="footer-logo" href="#home" aria-label="ROAR COUTURE home"><img src={roarLogo} alt="ROAR COUTURE — A Custom of Elegance" loading="lazy" /></a>
+            <p className="footer-kicker">A CUSTOM OF ELEGANCE</p>
+            <h3>SUPPORT</h3>
+            <p>For product, styling and order enquiries, connect with our team on Instagram.</p>
+            <a className="footer-contact" href={instagramUrl} target="_blank" rel="noreferrer">MESSAGE ROAR COUTURE <ArrowRight size={13} /></a>
+          </div>
+          <div className="footer-column">
+            <h3>EXPLORE THE EDIT</h3>
+            <a href="#collection">All pieces</a>
+            <a href="#collection">New arrivals</a>
+            <a href="#collection">Dresses</a>
+            <a href="#collection">Two-piece sets</a>
+            <a href="#collection">Occasion wear</a>
+            <a href="#collection">Accessories</a>
+          </div>
+          <div className="footer-column">
+            <h3>THE BOUTIQUE</h3>
+            <a href="#story">Our point of view</a>
+            <a href="#editorial-title">The ROAR edit</a>
+            <a href="#contact">Get in touch</a>
+            <a href="#collection">Shop the collection</a>
+          </div>
+          <div className="footer-column">
+            <h3>FOLLOW US</h3>
+            <a href={instagramUrl} target="_blank" rel="noreferrer">Instagram <ArrowRight size={12} /></a>
+            <p>Follow along for new pieces, styling inspiration and the latest from ROAR COUTURE.</p>
+          </div>
+        </div>
+        <div className="footer-bottom">
+          <span>© {new Date().getFullYear()} ROAR COUTURE. ALL RIGHTS RESERVED.</span>
+          <span>AN INDEPENDENT FASHION POINT OF VIEW</span>
+          <a href="#home">BACK TO TOP ↑</a>
+        </div>
       </footer>
 
       {cartOpen && <div className="cart-layer">
