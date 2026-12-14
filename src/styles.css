@@ -77,7 +77,7 @@ button { font: inherit; }
   .site-header { min-height: 70px; padding: 0 6%; }
   .header-main { height: 70px; grid-template-columns: 1fr auto 1fr; }
   .brand-logo { width: 56px; height: 56px; }
-  .nav { display: none; position: absolute; top: 70px; left: 0; right: 0; padding: 25px 6% 30px; margin: 0; background: var(--paper); flex-direction: column; align-items: center; gap: 23px; border-top: 1px solid #e4dfd5; box-shadow: 0 12px 18px rgba(33,31,27,.08); }
+  .nav { display: none; position: absolute; top: 70px; left: 0; right: 0; padding: 25px 6% 30px; margin: 0; background: #f8f8f8; flex-direction: column; align-items: center; gap: 23px; border-top: 1px solid #e4dfd5; box-shadow: 0 12px 18px rgba(33,31,27,.08); }
   .nav.nav-open { display: flex; }
   .header-social { justify-self: end; }
   .menu-toggle { display: flex; justify-self: start; padding: 4px; }
@@ -200,7 +200,7 @@ body { background: var(--paper); }
 .site-header {
   min-height: 104px;
   padding: 0 8.2% 12px;
-  background: rgba(248,247,243,.97);
+  background: #f8f8f8;
   border-bottom-color: #e8e5de;
 }
 .header-main { height: 72px; }
@@ -958,5 +958,58 @@ body { background: var(--paper); }
   }
   .editorial-copy {
     padding: 52px 8% 58px;
+  }
+}
+
+
+/* Keep the shopping bag visible beside the centered brand mark. */
+.header-main {
+  position: relative;
+}
+.header-actions {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-self: auto;
+  transform: translateY(-50%);
+}
+.bag-button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #d8d0c3;
+  background: #f8f8f8;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.bag-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.bag-label {
+  display: inline !important;
+}
+@media (max-width: 760px) {
+  .header-main {
+    height: 122px;
+  }
+  .header-actions {
+    right: 0;
+    gap: 8px;
+  }
+  .header-socials {
+    display: none;
+  }
+  .bag-button {
+    min-height: 38px;
+    gap: 6px;
+    padding: 7px 9px;
+    font-size: 9px;
   }
 }
