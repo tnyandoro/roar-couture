@@ -217,7 +217,6 @@ app.get(['/admin/orders', '/api/admin/orders'], requireAdmin, async (req, res) =
 
   const requestedLimit = Number.parseInt(String(req.query.limit || '50'), 10)
   const limit = Number.isSafeInteger(requestedLimit) ? Math.min(Math.max(requestedLimit, 1), 100) : 50
-  const orderFields = 'id, order_number, status, customer_name, customer_email, customer_phone, shipping_address, currency, subtotal_cents, total_cents, paid_at, created_at, updated_at, order_items(id, product_name, product_slug, size, sku, unit_price_cents, quantity, line_total_cents)'
   const loadOrders = (expiryField: string) => {
     let query = supabase!
       .from('orders')
