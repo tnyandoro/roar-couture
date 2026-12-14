@@ -61,6 +61,22 @@ async function requireAdmin(req: AdminRequest, res: Response, next: NextFunction
 
 const productFields = 'id, slug, name, description, price_cents, currency, images, is_active, collection_id, created_at, updated_at, collections(id, slug, name), product_variants(id, size, sku, stock_quantity, reserved_quantity, is_active)'
 
+async function expirePendingReservations() {
+  if (!supabase) return new Error('Database is not configured.')
+
+  const deployed = await supabase.rpc('expire_pending_store_orders')
+  if (!deployed.error) return null
+
+  const missingFunction = deployed.error.code === 'PGRST202'
+    || deployed.error.code === '42883'
+    || /could not find the function|function .* does not exist/i.test(deployed.error.message)
+
+  if (!missingFunction) return deployed.error
+
+  const current = await supabase.rpc('expire_pending_orders')
+  return current.error
+}
+
 app.get(['/health', '/api/health'], (_req, res) => {
   res.json({ status: 'ok', service: 'roar-couture-api', databaseConfigured: Boolean(supabase) })
 })
@@ -79,6 +95,13 @@ app.get(['/products', '/api/products'], async (req, res) => {
     return
   }
 
+  const expiryError = await expirePendingReservations()
+  if (expiryError) {
+    console.error('Expired reservation cleanup failed:', expiryError.message)
+    res.status(503).json({ error: 'Inventory availability is temporarily unavailable.' })
+    return
+  }
+
   const { data, error } = await supabase
     .from('products')
     .select(productFields)
@@ -92,7 +115,7 @@ app.get(['/products', '/api/products'], async (req, res) => {
     return
   }
 
-  res.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300')
+  res.set('Cache-Control', 'no-store')
   res.json({ data })
 })
 
@@ -126,17 +149,44 @@ app.post(['/orders', '/api/orders'], async (req, res) => {
     return
   }
 
-  const { data, error } = await supabase.rpc('create_pending_order', {
-    p_customer_name: customer_name.trim(),
-    p_customer_email: customer_email.trim().toLowerCase(),
-    p_customer_phone: customer_phone.trim(),
-    p_shipping_address: shipping_address,
-    p_items: items.map((item: { variant_id: string; quantity: number }) => ({
-      variant_id: item.variant_id,
-      quantity: item.quantity,
-    })),
+  const expiryError = await expirePendingReservations()
+  if (expiryError) {
+    console.error('Expired reservation cleanup failed:', expiryError.message)
+    res.status(503).json({ error: 'Inventory availability is temporarily unavailable.' })
+    return
+  }
+
+  const customer = {
+    full_name: customer_name.trim(),
+    email: customer_email.trim().toLowerCase(),
+    phone: customer_phone.trim(),
+    shipping_address,
+  }
+  const orderItems = items.map((item: { variant_id: string; quantity: number }) => ({
+    variant_id: item.variant_id,
+    quantity: item.quantity,
+  }))
+
+  let { data, error } = await supabase.rpc('create_store_order', {
     p_idempotency_key: idempotencyKey,
+    p_customer: customer,
+    p_items: orderItems,
   })
+
+  const missingOrderFunction = error?.code === 'PGRST202'
+    || error?.code === '42883'
+    || /could not find the function|function .* does not exist/i.test(error?.message || '')
+
+  if (missingOrderFunction) {
+    ;({ data, error } = await supabase.rpc('create_pending_order', {
+      p_customer_name: customer.full_name,
+      p_customer_email: customer.email,
+      p_customer_phone: customer.phone,
+      p_shipping_address: customer.shipping_address,
+      p_items: orderItems,
+      p_idempotency_key: idempotencyKey,
+    }))
+  }
 
   if (error || !data) {
     const message = error?.message || ''
@@ -167,15 +217,26 @@ app.get(['/admin/orders', '/api/admin/orders'], requireAdmin, async (req, res) =
 
   const requestedLimit = Number.parseInt(String(req.query.limit || '50'), 10)
   const limit = Number.isSafeInteger(requestedLimit) ? Math.min(Math.max(requestedLimit, 1), 100) : 50
-  let query = supabase!
-    .from('orders')
-    .select('id, order_number, status, customer_name, customer_email, customer_phone, shipping_address, currency, subtotal_cents, total_cents, reservation_expires_at, paid_at, created_at, updated_at, order_items(id, product_name, product_slug, size, sku, image_url, unit_price_cents, quantity, line_total_cents)', { count: 'exact' })
-    .order('created_at', { ascending: false })
-    .limit(limit)
+  const orderFields = 'id, order_number, status, customer_name, customer_email, customer_phone, shipping_address, currency, subtotal_cents, total_cents, paid_at, created_at, updated_at, order_items(id, product_name, product_slug, size, sku, unit_price_cents, quantity, line_total_cents)'
+  const loadOrders = (expiryField: string) => {
+    let query = supabase!
+      .from('orders')
+      .select(`id, order_number, status, customer_name, customer_email, customer_phone, shipping_address, currency, subtotal_cents, total_cents, ${expiryField}, paid_at, created_at, updated_at, order_items(id, product_name, product_slug, size, sku, unit_price_cents, quantity, line_total_cents)`, { count: 'exact' })
+      .order('created_at', { ascending: false })
+      .limit(limit)
 
-  if (status) query = query.eq('status', status)
+    if (status) query = query.eq('status', status)
+    return query
+  }
 
-  const { data, error, count } = await query
+  let { data, error, count } = await loadOrders('reservation_expires_at:expires_at')
+  const missingExpiryColumn = error?.code === 'PGRST204'
+    || error?.code === '42703'
+    || /expires_at.*does not exist|could not find.*expires_at/i.test(error?.message || '')
+
+  if (missingExpiryColumn) {
+    ;({ data, error, count } = await loadOrders('reservation_expires_at'))
+  }
   if (error) {
     console.error('Admin order query failed:', error.message)
     res.status(500).json({ error: 'Unable to load orders right now.' })
