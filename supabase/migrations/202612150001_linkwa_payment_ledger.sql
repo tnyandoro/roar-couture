@@ -323,41 +323,66 @@ begin
 end;
 $$;
 
--- Persist the hosted checkout returned by Linkwa. A retry may repeat the
+-- Persist the hosted checkout returned by Linkwa.
 -- same response, but it must never replace a different provider link.
 create or replace function public.record_linkwa_checkout_session(
-  p_attempt_id uuid, p_external_payment_link_id text, p_checkout_url text
-) returns jsonb language plpgsql security definer set search_path = pg_catalog, public
+  p_attempt_id uuid,
+  p_external_payment_link_id text,
+  p_checkout_url text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog, public
 as $body$
-declare v_attempt public.payment_attempts%rowtype;
+declare
+  v_attempt public.payment_attempts%rowtype;
 begin
-  if p_attempt_id is null or length(trim(coalesce(p_external_payment_link_id, ''))) not between 1 and 200
-    or p_checkout_url is null or p_checkout_url !~ '^https://[^[:space:]]+
-revoke all on function public.finalize_linkwa_payment_attempt(uuid, text, bigint, text) from public, anon, authenticated;
-revoke all on function public.record_linkwa_checkout_session(uuid, text, text) from public, anon, authenticated;
-grant execute on function public.create_linkwa_payment_attempt(uuid, uuid) to service_role;
-grant execute on function public.finalize_linkwa_payment_attempt(uuid, text, bigint, text) to service_role;
-grant execute on function public.record_linkwa_checkout_session(uuid, text, text) to service_role;
- then
-    raise exception 'A valid Linkwa payment-link ID and HTTPS checkout URL are required.' using errcode = '22023';
+  if p_attempt_id is null
+    or length(trim(coalesce(p_external_payment_link_id, ''))) not between 1 and 200
+    or p_checkout_url is null
+    or p_checkout_url !~ '^https://[^[:space:]]+$' then
+    raise exception 'A valid Linkwa payment-link ID and HTTPS checkout URL are required.'
+      using errcode = '22023';
   end if;
-  select * into v_attempt from public.payment_attempts where id = p_attempt_id and provider = 'linkwa' for update;
-  if not found then raise exception 'Linkwa payment attempt not found.' using errcode = 'P0002'; end if;
+
+  select * into v_attempt
+  from public.payment_attempts
+  where id = p_attempt_id and provider = 'linkwa'
+  for update;
+
+  if not found then
+    raise exception 'Linkwa payment attempt not found.'
+      using errcode = 'P0002';
+  end if;
+
   if v_attempt.status <> 'pending' then
-    raise exception 'Only pending payment attempts can receive a checkout session.' using errcode = '22023';
+    raise exception 'Only pending payment attempts can receive a checkout session.'
+      using errcode = '22023';
   end if;
+
   if v_attempt.external_payment_link_id is not null then
-    if v_attempt.external_payment_link_id = p_external_payment_link_id and v_attempt.checkout_url = p_checkout_url then
+    if v_attempt.external_payment_link_id = p_external_payment_link_id
+      and v_attempt.checkout_url = p_checkout_url then
       return jsonb_build_object('recorded', false, 'attempt_id', v_attempt.id);
     end if;
-    raise exception 'A different Linkwa checkout session is already attached to this attempt.' using errcode = '23505';
+    raise exception 'A different Linkwa checkout session is already attached to this attempt.'
+      using errcode = '23505';
   end if;
-  update public.payment_attempts set external_payment_link_id = p_external_payment_link_id, checkout_url = p_checkout_url, updated_at = now() where id = v_attempt.id;
+
+  update public.payment_attempts
+  set external_payment_link_id = p_external_payment_link_id,
+      checkout_url = p_checkout_url,
+      updated_at = now()
+  where id = v_attempt.id;
+
   return jsonb_build_object('recorded', true, 'attempt_id', v_attempt.id);
 end;
 $body$;
 
 revoke all on function public.create_linkwa_payment_attempt(uuid, uuid) from public, anon, authenticated;
 revoke all on function public.finalize_linkwa_payment_attempt(uuid, text, bigint, text) from public, anon, authenticated;
+revoke all on function public.record_linkwa_checkout_session(uuid, text, text) from public, anon, authenticated;
 grant execute on function public.create_linkwa_payment_attempt(uuid, uuid) to service_role;
 grant execute on function public.finalize_linkwa_payment_attempt(uuid, text, bigint, text) to service_role;
+grant execute on function public.record_linkwa_checkout_session(uuid, text, text) to service_role;
