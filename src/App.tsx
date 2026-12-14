@@ -1,4 +1,5 @@
 import Admin from './Admin'
+import AdminOrders from './AdminOrders'
 import './collection-categories.css'
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowDown, ArrowRight, Instagram, Facebook, Menu, X, ShoppingBag, Plus, Minus, Trash2, Sparkles, Ruler, Heart, MessageCircle } from 'lucide-react'
@@ -439,5 +440,6 @@ function Storefront() {
 }
 
 export default function App() {
+  if (window.location.pathname === '/admin/orders' || window.location.pathname === '/admin/orders/') return <AdminOrders />
   return (window.location.pathname === '/admin' || window.location.pathname === '/admin/') ? <Admin /> : <Storefront />
 }
