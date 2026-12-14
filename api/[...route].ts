@@ -271,6 +271,38 @@ app.patch(['/admin/products/:id', '/api/admin/products/:id'], requireAdmin, asyn
     return
   }
 
+  if (Array.isArray(req.body?.variants)) {
+    const variants = req.body.variants as Array<{ size: string; stock_quantity: number; is_active?: boolean }>
+    if (variants.some((variant) => typeof variant.size !== 'string' || !variant.size.trim()
+      || !Number.isSafeInteger(variant.stock_quantity) || variant.stock_quantity < 0)) {
+      res.status(400).json({ error: 'Each variant needs a size and non-negative integer stock quantity.' })
+      return
+    }
+
+    const { data: currentVariants, error: currentVariantsError } = await supabase!
+      .from('product_variants')
+      .select('size, reserved_quantity')
+      .eq('product_id', id)
+    if (currentVariantsError) {
+      res.status(500).json({ error: 'Unable to verify existing stock reservations.' })
+      return
+    }
+
+    const requestedBySize = new Map(variants.map((variant) => [variant.size.trim(), variant]))
+    const conflicts = (currentVariants || []).filter((current) => {
+      const reserved = Number(current.reserved_quantity) || 0
+      if (reserved <= 0) return false
+      const replacement = requestedBySize.get(current.size)
+      return !replacement || replacement.is_active === false || replacement.stock_quantity < reserved
+    })
+    if (conflicts.length) {
+      res.status(409).json({
+        error: 'Stock cannot be reduced below quantities reserved for pending orders. Keep each reserved size active and its stock at or above the reserved quantity.',
+      })
+      return
+    }
+  }
+
   if (Object.keys(changes).length) {
     const { error } = await supabase!.from('products').update(changes).eq('id', id)
     if (error) {
