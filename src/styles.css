@@ -77,7 +77,7 @@ button { font: inherit; }
   .site-header { min-height: 70px; padding: 0 6%; }
   .header-main { height: 70px; grid-template-columns: 1fr auto 1fr; }
   .brand-logo { width: 56px; height: 56px; }
-  .nav { display: none; position: absolute; top: 70px; left: 0; right: 0; padding: 25px 6% 30px; margin: 0; background: var(--paper); flex-direction: column; align-items: center; gap: 23px; border-top: 1px solid #e4dfd5; box-shadow: 0 12px 18px rgba(33,31,27,.08); }
+  .nav { display: none; position: absolute; top: 70px; left: 0; right: 0; padding: 25px 6% 30px; margin: 0; background: #f8f8f8; flex-direction: column; align-items: center; gap: 23px; border-top: 1px solid #e4dfd5; box-shadow: 0 12px 18px rgba(33,31,27,.08); }
   .nav.nav-open { display: flex; }
   .header-social { justify-self: end; }
   .menu-toggle { display: flex; justify-self: start; padding: 4px; }
@@ -200,7 +200,7 @@ body { background: var(--paper); }
 .site-header {
   min-height: 104px;
   padding: 0 8.2% 12px;
-  background: rgba(248,247,243,.97);
+  background: #f8f8f8;
   border-bottom-color: #e8e5de;
 }
 .header-main { height: 72px; }
@@ -984,7 +984,7 @@ body { background: var(--paper); }
   gap: 8px;
   padding: 8px 10px;
   border: 1px solid #d8d0c3;
-  background: rgba(248, 247, 243, .96);
+  background: #f8f8f8;
   color: var(--ink);
   white-space: nowrap;
 }
