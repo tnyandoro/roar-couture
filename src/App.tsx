@@ -2,6 +2,8 @@ import Admin from './Admin'
 import AdminOrders from './AdminOrders'
 import './collection-categories.css'
 import { useEffect, useMemo, useState } from 'react'
+import { type Provider, type Session } from '@supabase/supabase-js'
+import { isSupabaseConfigured, supabase } from './lib/supabase'
 import { ArrowDown, ArrowRight, Instagram, Facebook, Menu, X, ShoppingBag, Plus, Minus, Trash2, Sparkles, Ruler, Heart, MessageCircle } from 'lucide-react'
 import roarLogo from './assets/logo.jpeg'
 import redBlueSet from './assets/Rednblue_set.jpeg'
@@ -65,6 +67,10 @@ function Storefront() {
   })
   const [loading, setLoading] = useState(true)
   const [catalogueError, setCatalogueError] = useState('')
+  const [session, setSession] = useState<Session | null>(null)
+  const [authLoading, setAuthLoading] = useState(true)
+  const [authBusy, setAuthBusy] = useState<Provider | null>(null)
+  const [authError, setAuthError] = useState('')
   const closeMenu = () => setMenuOpen(false)
   const selectCollection = (slug: string) => {
     setSelectedCollection(slug)
@@ -122,6 +128,70 @@ function Storefront() {
   }
 
   useEffect(() => { void loadProducts() }, [])
+
+  useEffect(() => {
+    if (!supabase) {
+      setAuthLoading(false)
+      return
+    }
+
+    let active = true
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return
+      setSession(data.session)
+      setAuthLoading(false)
+      if (error) setAuthError('We could not restore your sign-in. Please try again.')
+    })
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      if (!active) return
+      setSession(nextSession)
+      setAuthLoading(false)
+      setAuthError('')
+    })
+
+    return () => {
+      active = false
+      subscription.unsubscribe()
+    }
+  }, [])
+
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('checkout') !== '1') return
+    setCartOpen(true)
+    url.searchParams.delete('checkout')
+    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`)
+  }, [])
+
+  const signInWithProvider = async (provider: Provider) => {
+    if (!supabase) {
+      setAuthError('Account sign-in is not configured yet. Please contact the boutique.')
+      return
+    }
+
+    setAuthBusy(provider)
+    setAuthError('')
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: {
+        redirectTo: `${window.location.origin}/?checkout=1`,
+        ...(provider === 'google' ? { queryParams: { prompt: 'select_account' } } : {}),
+      },
+    })
+
+    if (error) {
+      setAuthError(error.message || 'Unable to start sign-in. Please try again.')
+      setAuthBusy(null)
+    }
+  }
+
+  const signOut = async () => {
+    if (!supabase) return
+    const { error } = await supabase.auth.signOut()
+    if (error) setAuthError('We could not sign you out. Please try again.')
+    else setAuthError('')
+  }
   useEffect(() => {
     try { localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartItems)) } catch { /* Storage may be unavailable. */ }
   }, [cartItems])
@@ -452,7 +522,34 @@ function Storefront() {
               <div className="cart-summary">
                 {Object.entries(totals).map(([currency, amount]) => <p className="cart-total" key={currency}>Subtotal · {currency}: <strong>{formatPrice(amount, currency as Product['currency'])}</strong></p>)}
                 <p>Stock is checked again at checkout. Delivery costs are calculated separately.</p>
-                <button className="checkout-disabled" disabled>CHECKOUT COMING SOON</button>
+                <section className="checkout-auth-panel" aria-label="Customer sign-in">
+                  {authLoading ? (
+                    <p className="checkout-auth-copy" role="status">Checking your account…</p>
+                  ) : session ? (
+                    <div className="checkout-account">
+                      <p className="eyebrow">ACCOUNT CONNECTED</p>
+                      <p className="checkout-account-email">Signed in as <strong>{session.user.email || 'your account'}</strong></p>
+                      <button className="checkout-signout" type="button" onClick={() => void signOut()}>SIGN OUT</button>
+                      <p className="checkout-auth-copy">Your account is ready. Online payment checkout will be available once payment setup is complete.</p>
+                    </div>
+                  ) : (
+                    <>
+                      <p className="checkout-auth-title">Sign in to continue</p>
+                      <p className="checkout-auth-copy">Use your Google or Facebook account to continue securely. Your bag will be waiting when you return.</p>
+                      <button className="social-auth-button" type="button" disabled={!isSupabaseConfigured || authBusy !== null} onClick={() => void signInWithProvider('google')}>
+                        <span className="social-auth-google" aria-hidden="true">G</span>
+                        {authBusy === 'google' ? 'CONNECTING…' : 'CONTINUE WITH GOOGLE'}
+                      </button>
+                      <button className="social-auth-button" type="button" disabled={!isSupabaseConfigured || authBusy !== null} onClick={() => void signInWithProvider('facebook')}>
+                        <Facebook size={17} aria-hidden="true" />
+                        {authBusy === 'facebook' ? 'CONNECTING…' : 'CONTINUE WITH FACEBOOK'}
+                      </button>
+                      {!isSupabaseConfigured && <p className="checkout-auth-error">Account sign-in is not configured yet.</p>}
+                    </>
+                  )}
+                  {authError && <p className="checkout-auth-error" role="alert">{authError}</p>}
+                </section>
+                <button className="checkout-disabled" disabled>{session ? 'PAYMENTS NOT ENABLED YET' : 'SIGN IN TO CONTINUE'}</button>
                 <button className="keep-shopping" onClick={() => setCartOpen(false)}>CONTINUE EXPLORING</button>
               </div>
             </>
