@@ -40,11 +40,11 @@ The response contains order_id, order_number, status, currency, total_cents and 
 
 ## Inventory and payment boundary
 
-Expired pending reservations are released automatically by the Supabase Cron job installed by migration `202612140002_schedule_order_reservation_expiry.sql`. The job runs `public.expire_pending_orders()` once per minute. Supabase Cron records execution history in its Cron dashboard. The function also runs during order creation as a defensive fallback.
+Expired pending reservations are released automatically by the Supabase Cron job installed by migration `202612140002_schedule_order_reservation_expiry.sql`. The scheduler detects the expiry function provided by the installed schema (`public.expire_pending_store_orders()` on the deployed production schema, or `public.expire_pending_orders()` on the newer foundation schema) and runs it once per minute. The API uses the same compatibility fallback when loading the catalogue or creating an order. Supabase Cron records execution history in its Cron dashboard.
 
-The scheduler migration enables the `pg_cron` extension if needed, grants the documented scheduler schema access to the `postgres` role, and registers the job under the stable name `roar-couture-expire-pending-orders`. Applying the migration requires a database role permitted to enable the extension and schedule jobs.
+The scheduler migration enables the `pg_cron` extension if needed, grants the documented scheduler schema access to the `postgres` role, and registers the job under the stable name `roar-couture-expire-pending-orders`. It fails safely if neither supported expiry function exists. Applying the migration requires a database role permitted to enable the extension and schedule jobs.
 
-Product API responses include both physical stock and reserved stock; the storefront displays only the remaining available quantity.
+Product API responses include both physical stock and reserved stock; the storefront displays only the remaining available quantity. Inventory responses use `Cache-Control: no-store`, and the API releases expired reservations before returning availability so intermediary caches cannot preserve stale stock counts.
 
 Admin product edits are also checked against outstanding reservations. A size with reserved units cannot be removed, deactivated, or reduced below its reserved quantity. Migration `202612140003_protect_reserved_inventory.sql` adds a database constraint (`stock_quantity >= reserved_quantity`) so concurrent order reservations and catalogue edits cannot violate that invariant. Apply this migration before relying on the protection in production.
 

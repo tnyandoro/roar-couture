@@ -9,7 +9,7 @@ type OrderItem = {
   product_slug: string
   size: string
   sku: string | null
-  image_url: string | null
+  image_url?: string | null
   unit_price_cents: number
   quantity: number
   line_total_cents: number
