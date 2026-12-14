@@ -1,6 +1,7 @@
 import Admin from './Admin'
 import AdminOrders from './AdminOrders'
 import './collection-categories.css'
+import './auth.css'
 import { useEffect, useMemo, useState } from 'react'
 import { type Provider, type Session } from '@supabase/supabase-js'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
