@@ -1,14 +1,14 @@
-# Customer social sign-in
+# Customer authentication with ZITADEL
 
-ROAR COUTURE customer sign-in uses Supabase Auth with Google and Facebook OAuth. The browser uses only the Supabase publishable/anon key; provider client secrets stay in the Supabase Auth provider configuration.
+ROAR COUTURE customer sign-in uses ZITADEL as its OpenID Connect identity provider, connected to Supabase Auth through a custom OIDC provider. Supabase Auth continues to manage the application session and user record; the storefront does not handle ZITADEL client secrets.
 
 ## Application behaviour
 
-- Customers open the shopping bag and choose Google or Facebook.
-- Supabase Auth handles the provider redirect and returns the customer to the storefront.
+- Customers open the shopping bag and choose **Continue with ZITADEL**.
+- Supabase Auth starts the custom OIDC flow and returns the customer to the storefront.
 - The shopping bag is reopened after the redirect; its contents remain in browser storage.
 - The browser session is persisted with the PKCE flow and can be signed out from the shopping bag.
-- Payment checkout remains disabled until the server-side Linkwa flow and production schema reconciliation are completed. A successful social sign-in is not proof of payment.
+- Payment checkout remains disabled until the server-side Linkwa flow and production schema reconciliation are completed. A successful sign-in is not proof of payment.
 
 ## Supabase project setup
 
@@ -21,49 +21,44 @@ In Supabase Dashboard, open **Authentication → URL Configuration**:
   - `https://roar-couture.vercel.app/**`
   - `http://localhost:5173/**`
 
-If a separate custom production domain is connected later, add its exact origin and callback path here as well. Avoid broad wildcard entries for arbitrary Vercel preview deployments.
+Then open **Authentication → Sign In / Providers** and find the **Custom OAuth Providers** section:
 
-Then open **Authentication → Sign In / Providers** and configure each provider.
+1. Choose **New Provider** and select **Auto-discovery (OIDC)**.
+2. Set the identifier to `custom:zitadel` and the provider name to `ZITADEL`.
+3. Enter the ZITADEL application Client ID and Client Secret.
+4. Enter the issuer URL for the ZITADEL instance/organization that owns the application. Use the exact issuer shown by ZITADEL; Supabase discovers the OIDC endpoints and signing keys from its discovery document.
+5. Use the scopes `openid`, `profile`, and `email`.
+6. Create and enable the provider, then copy the callback URL displayed by Supabase.
 
-### Google
+The Supabase callback will be the redirect URI registered in ZITADEL. Do not guess or substitute the storefront URL for this callback.
 
-1. In Google Cloud Console, create/select a project and configure the Google Auth Platform consent screen.
-2. Create an OAuth client ID of type **Web application**.
-3. Add the production origin `https://roar-couture.vercel.app` and local origin `http://localhost:5173` to **Authorized JavaScript origins**.
-4. Add this exact URL to **Authorized redirect URIs**:
+## ZITADEL application setup
 
-   `https://krifkhssrzgnyfnesxqw.supabase.co/auth/v1/callback`
+In the ZITADEL Console:
 
-5. In Supabase **Authentication → Sign In / Providers → Google**, enable Google and enter the Google Client ID and Client Secret.
-6. Ensure the Google consent screen includes the `openid`, email and basic profile scopes.
+1. Select or create the ROAR COUTURE organization/project.
+2. Create an OIDC application for a web application using the Authorization Code flow with PKCE.
+3. Configure the Supabase callback URL copied from the custom provider setup as an allowed redirect URI.
+4. Ensure the application can return the `openid`, `profile`, and `email` scopes.
+5. Copy the Client ID and generate/copy the Client Secret if the selected application type requires one.
+6. Enter those credentials only in the Supabase custom provider configuration.
 
-### Facebook
+The issuer is specific to the ZITADEL instance/organization. It must be copied from the actual ZITADEL setup; do not use a placeholder issuer or infer it from the brand name.
 
-1. Create/select the ROAR COUTURE app in Meta for Developers and add the Facebook Login product/use case.
-2. In Facebook Login settings, add this exact URL to **Valid OAuth Redirect URIs**:
-
-   `https://krifkhssrzgnyfnesxqw.supabase.co/auth/v1/callback`
-
-3. Ensure the `public_profile` and `email` permissions are enabled and available for testing.
-4. In Supabase **Authentication → Sign In / Providers → Facebook**, enable Facebook and enter the Facebook App ID and App Secret.
-
-## Environment variables
+## Environment variables and secrets
 
 The Vercel frontend needs only these public values in Production and Preview:
 
 - `VITE_SUPABASE_URL=https://krifkhssrzgnyfnesxqw.supabase.co`
 - `VITE_SUPABASE_PUBLISHABLE_KEY=<Supabase publishable key>`
 
-The existing `VITE_SUPABASE_ANON_KEY` is also supported for compatibility. Do not add Google Client Secret, Facebook App Secret, Supabase service-role key, or Supabase secret key to any `VITE_*` variable.
-
-Provider credentials belong only in the Supabase Dashboard's provider settings. They must not be committed to GitHub or stored in Vercel frontend variables.
+The existing `VITE_SUPABASE_ANON_KEY` remains supported for compatibility. Do not add the ZITADEL Client Secret, Supabase service-role key, or Supabase secret key to any `VITE_*` variable or commit them to GitHub.
 
 ## Verification checklist
 
-- Google sign-in completes and returns to the storefront with the bag reopened.
-- Facebook sign-in completes and returns to the storefront with the bag reopened.
-- The customer email appears in the bag's account section.
-- Refreshing the page restores the session.
+- ZITADEL sign-in completes and returns to the storefront with the bag reopened.
+- The customer email appears in the bag's account section when ZITADEL returns an email claim.
+- Refreshing the page restores the Supabase Auth session.
 - Sign out clears the session.
 - A provider-not-enabled or redirect-not-allowed response is shown clearly.
 - No payment or order is created by signing in.
