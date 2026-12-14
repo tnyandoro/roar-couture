@@ -1013,3 +1013,23 @@ body { background: var(--paper); }
     font-size: 9px;
   }
 }
+
+
+/* Public visual catalogue: distinguish unpublished looks from purchasable stock. */
+.product-size-pending {
+  width: 100%;
+  margin: auto 0 0;
+  padding: 12px 0 0;
+  color: #8d785d;
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: .14em;
+}
+.product-card-info .product-brand span {
+  color: #9a9387;
+}
+.product-add:disabled {
+  background: #b9b4aa;
+  color: #fff;
+  opacity: .9;
+}
