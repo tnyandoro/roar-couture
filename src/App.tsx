@@ -193,16 +193,14 @@ function Storefront() {
 
       <header className="site-header">
         <div className="header-main">
-          <button className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close menu' : 'Open menu'}>{menuOpen ? <X /> : <Menu />}</button>
+          <button className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? 'Close menu' : 'Open menu'} aria-expanded={menuOpen}>{menuOpen ? <X /> : <Menu />}</button>
+          <div className="header-socials header-socials-desktop" aria-label="Social media">
+            <a className="header-social" href={instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Visit ROAR COUTURE on Instagram"><Instagram size={19} strokeWidth={1.8} /></a>
+              <a className="header-social" href="https://www.tiktok.com/@roar_couture" target="_blank" rel="noopener noreferrer" aria-label="Visit ROAR COUTURE on TikTok"><svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.55v13.67a2.89 2.89 0 0 1-2.89 2.89 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.3 0 .59.05.87.14V9.3a6.45 6.45 0 0 0-.87-.06 6.44 6.44 0 0 0-6.44 6.44 6.44 6.44 0 0 0 6.44 6.44 6.44 6.44 0 0 0 6.44-6.44V8.7a8.31 8.31 0 0 0 4.87 1.57V6.72c-.37 0-.74-.01-1.1-.03z" /></svg></a>
+              <span className="header-social header-social-placeholder" title="Facebook profile link not yet provided" aria-label="ROAR COUTURE on Facebook"><Facebook size={19} strokeWidth={1.8} /></span>
+          </div>
           <a className="brand-logo" href="#home" aria-label="ROAR COUTURE home"><img src={roarLogo} alt="ROAR COUTURE" /></a>
           <div className="header-actions">
-            <div className="header-socials" aria-label="Social media">
-              <a className="header-social" href={instagramUrl} target="_blank" rel="noreferrer" aria-label="Visit ROAR COUTURE on Instagram"><Instagram size={19} strokeWidth={1.8} /></a>
-              <span className="header-social header-social-placeholder" title="Facebook profile link to be added" aria-label="ROAR COUTURE on Facebook"><Facebook size={19} strokeWidth={1.8} /></span>
-              <span className="header-social header-social-placeholder" title="TikTok profile link to be added" aria-label="ROAR COUTURE on TikTok">
-                <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.55v13.67a2.89 2.89 0 0 1-2.89 2.89 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.3 0 .59.05.87.14V9.3a6.45 6.45 0 0 0-.87-.06 6.44 6.44 0 0 0-6.44 6.44 6.44 6.44 0 0 0 6.44 6.44 6.44 6.44 0 0 0 6.44-6.44V8.7a8.31 8.31 0 0 0 4.87 1.57V6.72c-.37 0-.74-.01-1.1-.03z" /></svg>
-              </span>
-            </div>
             <button className="bag-button" onClick={() => setCartOpen(true)} aria-label={`Open shopping bag, ${cartCount} items`}>
               <ShoppingBag size={19} /><span className="bag-label">BAG</span><span className="bag-count">{cartCount}</span>
             </button>
@@ -212,6 +210,11 @@ function Storefront() {
           <a href="#collection" onClick={closeMenu}>Shop the edit</a>
           <a href="#story" onClick={closeMenu}>Our point of view</a>
           <a href="#contact" onClick={closeMenu}>Connect</a>
+          <div className="nav-socials" aria-label="Follow ROAR COUTURE">
+            <a className="header-social" href={instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Visit ROAR COUTURE on Instagram"><Instagram size={19} strokeWidth={1.8} /></a>
+              <a className="header-social" href="https://www.tiktok.com/@roar_couture" target="_blank" rel="noopener noreferrer" aria-label="Visit ROAR COUTURE on TikTok"><svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.55v13.67a2.89 2.89 0 0 1-2.89 2.89 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.3 0 .59.05.87.14V9.3a6.45 6.45 0 0 0-.87-.06 6.44 6.44 0 0 0-6.44 6.44 6.44 6.44 0 0 0 6.44 6.44 6.44 6.44 0 0 0 6.44-6.44V8.7a8.31 8.31 0 0 0 4.87 1.57V6.72c-.37 0-.74-.01-1.1-.03z" /></svg></a>
+              <span className="header-social header-social-placeholder" title="Facebook profile link not yet provided" aria-label="ROAR COUTURE on Facebook"><Facebook size={19} strokeWidth={1.8} /></span>
+          </div>
         </nav>
       </header>
 
@@ -393,9 +396,13 @@ function Storefront() {
             <a href="#contact">Get in touch</a>
             <a href="#collection">Shop the collection</a>
           </div>
-          <div className="footer-column">
+          <div className="footer-column footer-social-column">
             <h3>FOLLOW US</h3>
-            <a href={instagramUrl} target="_blank" rel="noreferrer">Instagram <ArrowRight size={12} /></a>
+            <div className="footer-socials" aria-label="ROAR COUTURE social media">
+              <a className="header-social" href={instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Visit ROAR COUTURE on Instagram"><Instagram size={19} strokeWidth={1.8} /></a>
+              <a className="header-social" href="https://www.tiktok.com/@roar_couture" target="_blank" rel="noopener noreferrer" aria-label="Visit ROAR COUTURE on TikTok"><svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.55v13.67a2.89 2.89 0 0 1-2.89 2.89 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.3 0 .59.05.87.14V9.3a6.45 6.45 0 0 0-.87-.06 6.44 6.44 0 0 0-6.44 6.44 6.44 6.44 0 0 0 6.44 6.44 6.44 6.44 0 0 0 6.44-6.44V8.7a8.31 8.31 0 0 0 4.87 1.57V6.72c-.37 0-.74-.01-1.1-.03z" /></svg></a>
+              <span className="header-social header-social-placeholder" title="Facebook profile link not yet provided" aria-label="ROAR COUTURE on Facebook"><Facebook size={19} strokeWidth={1.8} /></span>
+            </div>
             <p>Follow along for new pieces, styling inspiration and the latest from ROAR COUTURE.</p>
           </div>
         </div>
