@@ -6,6 +6,8 @@ This migration adds a private payment-attempt ledger and webhook-event deduplica
 
 - Payment attempts are created only for existing, unexpired pending orders.
 - A single pending Linkwa attempt is allowed per order; retries use a stable idempotency key.
+- The Linkwa external payment-link ID and HTTPS hosted checkout URL are stored against the attempt, with a unique provider-link constraint.
+- A service-role-only RPC attaches the checkout session once; repeating the same response is safe, while replacing it with a different session is rejected.
 - Amount and currency are copied from the server-authoritative order total.
 - Webhook event IDs are unique per provider, and only a SHA-256 payload digest is retained (not the raw customer/payment payload).
 - Only the service role can read or write payment attempts and webhook events.
