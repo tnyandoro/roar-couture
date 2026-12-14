@@ -8,7 +8,7 @@ set local search_path = public, extensions;
 -- migration chain is applied to the repository schema before tests start;
 -- these reversible changes model production's expires_at and
 -- product_variant_id names, plus its order_items currency column.
-do $
+do $BODY$
 begin
   if exists (
     select 1 from information_schema.columns
@@ -41,7 +41,7 @@ begin
   ) then
     alter table public.order_items drop column image_url;
   end if;
-end $;
+end $BODY$;
 
 select plan(20);
 
