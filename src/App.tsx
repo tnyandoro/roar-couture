@@ -70,7 +70,7 @@ function Storefront() {
   const [catalogueError, setCatalogueError] = useState('')
   const [session, setSession] = useState<Session | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
-  const [authBusy, setAuthBusy] = useState<Provider | null>(null)
+  const [authBusy, setAuthBusy] = useState(false)
   const [authError, setAuthError] = useState('')
   const closeMenu = () => setMenuOpen(false)
   const selectCollection = (slug: string) => {
@@ -165,25 +165,24 @@ function Storefront() {
     window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`)
   }, [])
 
-  const signInWithProvider = async (provider: Provider) => {
+  const signInWithZitadel = async () => {
     if (!supabase) {
       setAuthError('Account sign-in is not configured yet. Please contact the boutique.')
       return
     }
 
-    setAuthBusy(provider)
+    setAuthBusy(true)
     setAuthError('')
     const { error } = await supabase.auth.signInWithOAuth({
-      provider,
+      provider: 'custom:zitadel' as Provider,
       options: {
         redirectTo: `${window.location.origin}/?checkout=1`,
-        ...(provider === 'google' ? { queryParams: { prompt: 'select_account' } } : {}),
       },
     })
 
     if (error) {
       setAuthError(error.message || 'Unable to start sign-in. Please try again.')
-      setAuthBusy(null)
+      setAuthBusy(false)
     }
   }
 
@@ -536,14 +535,10 @@ function Storefront() {
                   ) : (
                     <>
                       <p className="checkout-auth-title">Sign in to continue</p>
-                      <p className="checkout-auth-copy">Use your Google or Facebook account to continue securely. Your bag will be waiting when you return.</p>
-                      <button className="social-auth-button" type="button" disabled={!isSupabaseConfigured || authBusy !== null} onClick={() => void signInWithProvider('google')}>
-                        <span className="social-auth-google" aria-hidden="true">G</span>
-                        {authBusy === 'google' ? 'CONNECTING…' : 'CONTINUE WITH GOOGLE'}
-                      </button>
-                      <button className="social-auth-button" type="button" disabled={!isSupabaseConfigured || authBusy !== null} onClick={() => void signInWithProvider('facebook')}>
-                        <Facebook size={17} aria-hidden="true" />
-                        {authBusy === 'facebook' ? 'CONNECTING…' : 'CONTINUE WITH FACEBOOK'}
+                      <p className="checkout-auth-copy">Sign in securely with your ZITADEL account. Your bag will be waiting when you return.</p>
+                      <button className="social-auth-button" type="button" disabled={!isSupabaseConfigured || authBusy} onClick={() => void signInWithZitadel()}>
+                        <span className="social-auth-google" aria-hidden="true">Z</span>
+                        {authBusy ? 'CONNECTING…' : 'CONTINUE WITH ZITADEL'}
                       </button>
                       {!isSupabaseConfigured && <p className="checkout-auth-error">Account sign-in is not configured yet.</p>}
                     </>
