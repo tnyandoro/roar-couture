@@ -4,7 +4,7 @@ The storefront must never submit prices or totals as trusted values. The order e
 
 ## Create a pending order
 
-POST /api/orders (also available as POST /orders).
+POST /api/orders (also available as POST /orders). The endpoint returns HTTP 503 unless the server environment variable ORDERS_ENABLED is explicitly set to true; leave it unset until checkout is ready.
 
 Required header: **Idempotency-Key: UUID generated once for this checkout attempt**.
 
