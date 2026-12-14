@@ -93,3 +93,14 @@ Obtain the official API documentation or Postman collection from the Developer H
 - Sandbox checkout outcome/test values.
 
 No undocumented endpoint, header, payload, or signature algorithm should be assumed.
+
+
+## Payment ledger groundwork
+
+A database-only payment ledger is being introduced before the provider adapter:
+- Private payment-attempt records with idempotency and one pending attempt per order.
+- Webhook event deduplication using provider event IDs and SHA-256 payload digests.
+- A service-role-only transactional finalisation function that checks the confirmed amount/currency and consumes reserved stock once.
+- No raw webhook payloads or buyer details are retained in the webhook ledger.
+
+This groundwork does not enable checkout. The Linkwa API/Postman specification remains a prerequisite for the provider request format, authentication, signature verification and status reconciliation.
