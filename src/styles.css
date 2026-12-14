@@ -718,3 +718,194 @@ body { background: var(--paper); }
   .footer-column a { font-size: 11px; }
   .footer-bottom { flex-direction: column; align-items: center; text-align: center; gap: 12px; padding: 20px 0 23px; font-size: 7px; }
 }
+
+
+/* Three places beyond the equator — expanding editorial accordion */
+.equator-section {
+  padding: 118px 0 104px;
+  overflow: hidden;
+  background: #f1ecdf;
+}
+.equator-heading {
+  max-width: 1440px;
+  margin: 0 auto 48px;
+  padding: 0 8.2%;
+}
+.equator-heading .eyebrow { color: #8d785d; }
+.equator-heading h2 {
+  margin: 18px 0 0;
+  color: #1a211b;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(48px, 6vw, 82px);
+  font-weight: 400;
+  line-height: .98;
+  letter-spacing: -.045em;
+}
+.equator-heading h2 em { color: #a58b69; }
+.equator-accordion {
+  display: flex;
+  width: 100%;
+  height: clamp(430px, 52vw, 620px);
+  gap: 3px;
+  background: #17251e;
+}
+.equator-panel {
+  position: relative;
+  display: flex;
+  flex: .62 1 0;
+  min-width: 0;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  padding: 30px;
+  border: 0;
+  border-radius: 0;
+  color: #f7f0df;
+  text-align: left;
+  cursor: pointer;
+  isolation: isolate;
+  transition: flex 900ms cubic-bezier(.2,.75,.2,1), filter 500ms ease;
+}
+.equator-panel.is-active { flex: 4.6 1 0; }
+.equator-panel-image {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  background-position: center;
+  background-size: cover;
+  transition: transform 7s ease, opacity 500ms ease;
+}
+.equator-panel::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(10,17,13,.08), rgba(10,17,13,.35));
+  content: '';
+}
+.equator-panel.is-active .equator-panel-image { transform: scale(1.06); }
+.equator-panel.equator-wine { background-color: #7d2824; }
+.equator-panel.equator-rust { background-color: #9a4a20; }
+.equator-panel.equator-forest { background-color: #1d4638; }
+.equator-panel-number {
+  position: absolute;
+  top: 34px;
+  left: 30px;
+  color: rgba(255,248,229,.72);
+  font-size: 9px;
+  letter-spacing: .2em;
+}
+.equator-panel-closed-title {
+  position: relative;
+  z-index: 1;
+  color: #f7f0df;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(25px, 3vw, 42px);
+  font-weight: 400;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  text-shadow: 0 2px 18px rgba(0,0,0,.25);
+}
+.equator-panel-copy {
+  display: flex;
+  width: min(590px, 88%);
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 0 auto;
+  padding: 36px;
+  animation: equatorCopyIn 650ms ease both;
+}
+.equator-panel-copy .eyebrow {
+  margin: 0 0 17px;
+  color: rgba(255,242,213,.78);
+  font-size: 9px;
+  letter-spacing: .19em;
+}
+.equator-panel-title {
+  color: #fff4e3;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(42px, 5.4vw, 76px);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -.04em;
+}
+.equator-panel-description {
+  max-width: 460px;
+  margin-top: 24px;
+  color: rgba(255,246,229,.88);
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(15px, 1.5vw, 20px);
+  font-style: italic;
+  line-height: 1.65;
+}
+.equator-panel-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 30px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid rgba(255,245,226,.55);
+  color: #fff4e3;
+  font-size: 8px;
+  letter-spacing: .2em;
+}
+.equator-panel-index {
+  position: absolute;
+  right: 28px;
+  bottom: 27px;
+  color: rgba(255,248,229,.72);
+  font-size: 9px;
+  letter-spacing: .2em;
+}
+.equator-progress {
+  display: flex;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 27px;
+}
+.equator-progress button {
+  width: 30px;
+  height: 2px;
+  padding: 0;
+  border: 0;
+  background: #c9c0b0;
+  cursor: pointer;
+  transition: width .3s ease, background .3s ease;
+}
+.equator-progress button.is-active { width: 54px; background: #8d785d; }
+@keyframes equatorCopyIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* More air between the centered identity and lighter navigation */
+.site-header { padding-bottom: 22px; }
+.header-main { height: 158px; }
+.brand-logo { width: 174px; height: 124px; }
+.nav { padding-top: 18px; }
+.nav a { font-weight: 400; letter-spacing: .09em; }
+@media (max-width: 760px) {
+  .site-header { padding: 0 6% 14px; }
+  .header-main { height: 122px; }
+  .brand-logo { width: 148px; height: 106px; }
+  .nav { padding-top: 12px; }
+  .nav a { font-size: 14px; font-weight: 400; }
+  .equator-section { padding: 78px 0 68px; }
+  .equator-heading { margin-bottom: 30px; padding: 0 7%; }
+  .equator-heading h2 { font-size: clamp(43px, 11vw, 60px); }
+  .equator-accordion { height: 490px; gap: 2px; }
+  .equator-panel { flex: .36 1 0; padding: 12px; }
+  .equator-panel.is-active { flex: 3.8 1 0; }
+  .equator-panel-number { top: 18px; left: 12px; font-size: 7px; }
+  .equator-panel-closed-title { font-size: 22px; }
+  .equator-panel-copy { width: 100%; padding: 24px 14px; }
+  .equator-panel-copy .eyebrow { font-size: 7px; }
+  .equator-panel-title { font-size: clamp(32px, 8vw, 48px); }
+  .equator-panel-description { margin-top: 17px; font-size: 14px; }
+  .equator-panel-link { margin-top: 22px; font-size: 7px; }
+  .equator-panel-index { right: 12px; bottom: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .equator-panel, .equator-panel-image, .equator-progress button { transition: none; }
+  .equator-panel-copy { animation: none; }
+}
