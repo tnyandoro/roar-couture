@@ -3,7 +3,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { ArrowLeft, ImagePlus, Images, LogOut, PackagePlus, Pencil, Plus, Save, ShieldCheck, Trash2, X } from 'lucide-react'
 import './admin.css'
 
-type Variant = { id?: string; size: string; sku: string | null; stock_quantity: number; is_active: boolean }
+type Variant = { id?: string; size: string; sku: string | null; stock_quantity: number; reserved_quantity: number; is_active: boolean }
 type Collection = { id: string; slug: string; name: string }
 type Product = {
   id: string; slug: string; name: string; description: string | null; price_cents: number
@@ -240,7 +240,7 @@ function Admin() {
   const catalogueDrafts = products.filter((product) => product.images?.some((url) => url.includes('/catalogue/')))
 
   return <main className="admin-shell">
-    <header className="admin-topbar"><a className="admin-wordmark" href="/">ROAR <em>COUTURE</em></a><div><span>CATALOGUE MANAGEMENT</span><button onClick={signOut}><LogOut size={15}/> SIGN OUT</button></div></header>
+    <header className="admin-topbar"><a className="admin-wordmark" href="/">ROAR <em>COUTURE</em></a><div><span>CATALOGUE MANAGEMENT</span><a className="admin-orders-link" href="/admin/orders">ORDERS</a><button onClick={signOut}><LogOut size={15}/> SIGN OUT</button></div></header>
     <div className="admin-content">
       <div className="admin-heading"><div><p className="admin-eyebrow">THE BACK OFFICE</p><h1>Product <em>studio.</em></h1><p>Manage your collection, imagery, pricing and stock.</p></div><span className="admin-count">{products.length} PRODUCTS</span></div>
       {(error || message) && <p className={error ? 'admin-error admin-notice' : 'admin-success'}>{error || message}</p>}
@@ -300,7 +300,7 @@ function Admin() {
       <section className="admin-products"><div className="admin-panel-heading"><div><p className="admin-eyebrow">YOUR COLLECTION</p><h2>All products</h2></div><span className="admin-muted">{products.filter((product) => product.is_active).length} published</span></div>
         {products.length === 0 ? <div className="admin-empty"><PackagePlus size={28}/><h3>Your catalogue starts here.</h3><p>Add your first product using the form above.</p></div> : <div className="admin-product-list">{products.map((product) => <article className="admin-product-row" key={product.id}>
           {product.images[0] ? <img src={product.images[0]} alt="" /> : <div className="admin-product-placeholder"><ImagePlus size={20}/></div>}
-          <div className="admin-product-detail"><h3>{product.name}</h3><p>{product.collections?.name || 'Unassigned'} · {product.slug} · {product.currency} {(product.price_cents / 100).toFixed(2)}</p><span>{product.product_variants?.length || 0} sizes · {product.product_variants?.reduce((sum, variant) => sum + variant.stock_quantity, 0) || 0} in stock</span></div>
+          <div className="admin-product-detail"><h3>{product.name}</h3><p>{product.collections?.name || 'Unassigned'} · {product.slug} · {product.currency} {(product.price_cents / 100).toFixed(2)}</p><span>{product.product_variants?.length || 0} sizes · {product.product_variants?.reduce((sum, variant) => sum + Math.max(variant.stock_quantity - (variant.reserved_quantity || 0), 0), 0) || 0} available · {product.product_variants?.reduce((sum, variant) => sum + (variant.reserved_quantity || 0), 0) || 0} reserved</span></div>
           <span className={product.is_active ? 'admin-status is-live' : 'admin-status'}>{product.is_active ? 'PUBLISHED' : 'DRAFT / ARCHIVED'}</span>
           <div className="admin-product-actions"><button onClick={() => editProduct(product)} aria-label={`Edit ${product.name}`}><Pencil size={16}/></button>{product.is_active && <button onClick={() => archiveProduct(product)} aria-label={`Archive ${product.name}`}><Trash2 size={16}/></button>}</div>
         </article>)}</div>}
