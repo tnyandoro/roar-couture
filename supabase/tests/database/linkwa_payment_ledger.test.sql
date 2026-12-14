@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(16);
+select plan(20);
 
 insert into public.products (id, slug, name, price_cents, currency, images, is_active)
 values ('41000000-0000-4000-8000-000000000001', 'pgtap-payment-garment', 'Payment test garment', 2500, 'USD', array['https://example.test/garment.jpg'], true);
@@ -63,6 +63,11 @@ select is(
   (select result->>'attempt_id' from attempt_result),
   'idempotent retry returns the original payment attempt'
 );
+select is((public.record_linkwa_checkout_session(((select result->>'attempt_id' from attempt_result)::uuid), 'LINKWA-LINK-01', 'https://linkwa.com/pay/test01')->>'recorded')::boolean, true, 'provider checkout session is persisted');
+select is((public.record_linkwa_checkout_session(((select result->>'attempt_id' from attempt_result)::uuid), 'LINKWA-LINK-01', 'https://linkwa.com/pay/test01')->>'recorded')::boolean, false, 'repeating same checkout session is idempotent');
+select throws_ok($q$select public.record_linkwa_checkout_session(((select result->>'attempt_id' from attempt_result)::uuid), 'LINKWA-LINK-02', 'https://linkwa.com/pay/test02')$q$, '23505', 'A different Linkwa checkout session is already attached to this attempt.', 'a retry cannot replace a different session');
+select throws_ok($q$select public.record_linkwa_checkout_session(((select result->>'attempt_id' from attempt_result)::uuid), 'LINKWA-LINK-03', 'http://linkwa.com/pay/test03')$q$, '22023', 'A valid Linkwa payment-link ID and HTTPS checkout URL are required.', 'non-HTTPS checkout URLs are rejected');
+
 select throws_ok(
   $select public.create_linkwa_payment_attempt(
     '43000000-0000-4000-8000-000000000001',
