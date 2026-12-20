@@ -5,7 +5,7 @@ import './auth.css'
 import { useEffect, useMemo, useState } from 'react'
 import { type Provider, type Session } from '@supabase/supabase-js'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
-import { ArrowDown, ArrowRight, Instagram, Facebook, Menu, X, ShoppingBag, Plus, Minus, Trash2, Sparkles, Ruler, Heart, MessageCircle } from 'lucide-react'
+import { ArrowRight, Instagram, Facebook, Menu, X, ShoppingBag, Plus, Minus, Trash2, Sparkles, Ruler, Heart, MessageCircle } from 'lucide-react'
 import roarLogo from './assets/logo.jpeg'
 import redBlueSet from './assets/Rednblue_set.jpeg'
 import africanDesign from './assets/africandesign.jpeg'
@@ -356,7 +356,7 @@ function Storefront() {
         </div>
         {!loading && collections.length > 0 && (
           <div className="collection-category-grid" aria-label="Explore ROAR COUTURE collections">
-            {collections.map((collection, index) => (
+            {collections.map((collection) => (
               <button
                 type="button"
                 key={collection.id}
