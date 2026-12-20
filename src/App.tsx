@@ -293,17 +293,13 @@ function Storefront() {
         <div className="hero-image" role="img" aria-label="ROAR COUTURE collection look" style={{ backgroundImage: `url(${redBlueSet})` }} />
         <div className="hero-shade" />
         <div className="hero-copy">
-          <p className="eyebrow light">THE ROAR COUTURE POINT OF VIEW</p>
           <h1>Dress with<br /><em>intention.</em></h1>
           <p className="hero-description">A considered edit of fashion for the way<br />you want to move through the world.</p>
           <a className="hero-link" href="#collection">EXPLORE THE COLLECTION <ArrowRight size={16} /></a>
         </div>
-        <div className="hero-index"><span>ROAR</span><span className="index-line" /><span>01</span></div>
-        <a className="scroll-cue" href="#story"><span>SCROLL TO DISCOVER</span><ArrowDown size={14} /></a>
       </section>
 
       <section className="intro section-wrap" id="story">
-        <div className="intro-label"><span className="eyebrow">A BOUTIQUE WITH A POINT OF VIEW</span><span className="small-rule" /></div>
         <div className="intro-copy">
           <h2>Less, but<br /><em>better chosen.</em></h2>
           <p>ROAR COUTURE is a premium fashion boutique built around a simple belief: what you wear should feel like you. We curate our own collection with an eye for distinctive style, thoughtful details and pieces that earn their place in your wardrobe.</p>
@@ -316,7 +312,6 @@ function Storefront() {
           <img src={africanDesign} alt="A look from the ROAR COUTURE visual collection" loading="lazy" />
         </div>
         <div className="editorial-copy">
-          <p className="eyebrow">THE ART OF PERSONAL STYLE</p>
           <h2 id="editorial-title">Your wardrobe.<br /><em>Your signature.</em></h2>
           <p>Not more clothes. More considered choices. Discover pieces selected to bring character, confidence and a little more intention to the everyday.</p>
           <a className="text-link" href="#collection">MEET THE COLLECTION <ArrowRight size={15} /></a>
@@ -325,7 +320,6 @@ function Storefront() {
 
       <section className="equator-section" aria-labelledby="equator-title">
         <div className="equator-heading">
-          <p className="eyebrow">THE ROAR COUTURE STORIES</p>
           <h2 id="equator-title">Three places beyond<br /><em>the equator.</em></h2>
         </div>
         <div className="equator-accordion" role="tablist" aria-label="Explore three style stories">
@@ -342,32 +336,23 @@ function Storefront() {
                 aria-controls={`equator-story-${index}`}
                 id={`equator-tab-${index}`}
               >
-                <span className="equator-panel-number">{String(index + 1).padStart(2, '0')} / 03</span>
                 <span className="equator-panel-image" style={{ backgroundImage: `linear-gradient(rgba(15,18,15,.14), rgba(15,18,15,.36)), url("${story.image}")` }} />
                 {isActive ? (
                   <span className="equator-panel-copy" id={`equator-story-${index}`}>
-                    <span className="eyebrow">{story.place}</span>
                     <span className="equator-panel-title">{story.title}</span>
-                    <span className="equator-panel-description">{story.description}</span>
-                    <span className="equator-panel-link">DISCOVER THE EDIT <ArrowRight size={14} /></span>
                   </span>
                 ) : (
                   <span className="equator-panel-closed-title">{story.title}</span>
                 )}
-                <span className="equator-panel-index">{String(index + 1).padStart(2, '0')}</span>
               </button>
             )
           })}
-        </div>
-        <div className="equator-progress" aria-label={`Story ${activeEquatorStory + 1} of 3`}>
-          {equatorStories.map((story, index) => <button key={story.title} type="button" aria-label={`Show story ${index + 1}: ${story.title}`} className={index === activeEquatorStory ? 'is-active' : ''} onClick={() => setActiveEquatorStory(index)} />)}
         </div>
       </section>
 
       <section className="collection" id="collection">
         <div className="collection-heading">
-          <div><p className="eyebrow">CURATED BY ROAR COUTURE</p><h2>The collection<br /><em>starts here.</em></h2></div>
-          <p className="collection-note">A focused edit of pieces chosen for their character,<br />versatility and unmistakable point of view.</p>
+          <div><h2>The collection<br /><em>starts here.</em></h2></div>
         </div>
         {!loading && collections.length > 0 && (
           <div className="collection-category-grid" aria-label="Explore ROAR COUTURE collections">
@@ -379,9 +364,7 @@ function Storefront() {
                 onClick={() => selectCollection(collection.slug)}
                 aria-pressed={selectedCollection === collection.slug}
               >
-                <span className="collection-category-index">0{index + 1} <span>/ 05</span></span>
                 <span className="collection-category-name">{collection.name}</span>
-                <span className="collection-category-action">EXPLORE COLLECTION <ArrowRight size={14} /></span>
               </button>
             ))}
           </div>
